@@ -1,5 +1,7 @@
-const CACHE = 'rstatistika-v8';
-const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-maskable.svg',
+const CACHE = 'rstatistika-v9';
+const ASSETS = ['./', 'index.html', 'manifest.webmanifest',
+  'icons/icon.svg', 'icons/icon-maskable.svg', 'icons/icon-192.png', 'icons/icon-512.png',
+  'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
   'src/app.js', 'src/csv.js', 'src/wizard.js', 'src/protocol.js',
   'src/charts.js', 'src/samples.js', 'src/styles.css',
   'src/stats/descriptive.js', 'src/stats/distributions.js', 'src/stats/tests.js', 'src/stats/extra.js',
