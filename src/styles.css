@@ -1,0 +1,4 @@
+body { font-family: system-ui, sans-serif; margin: 0; }
+header { background: #1f6feb; color: #fff; padding: 1rem; }
+main { padding: 1rem; max-width: 60rem; margin: auto; }
+pre { background: #f6f8fa; padding: .5rem; overflow: auto; }
