@@ -4,6 +4,8 @@ export const fmtP = p => (p < 0.0001 ? '< 0,0001' : num(p, 4));
 
 const STATUS = { pass: 'splněno', fail: 'porušeno', skipped: 'vynecháno', info: 'informativní' };
 
+const cell = c => (typeof c === 'number' ? num(c) : esc(c));
+
 export function renderReportBody(r) {
   const h = [];
   h.push(`<h2>Data a popis skupin</h2>`);
@@ -30,12 +32,17 @@ export function renderReportBody(r) {
     h.push('<h2>Výsledek</h2><ul>');
     h.push(`<li>Metoda: ${esc(x.method)}</li>`);
     if (x.statistic) h.push(`<li>Statistika: ${Object.entries(x.statistic).map(([k, v]) => `${esc(k)} = ${num(v)}`).join(', ')}</li>`);
-    h.push(`<li>p-hodnota (oboustranná): <b>${fmtP(x.p)}</b>${x.exact === true ? ` (přesná, ${x.permutations} permutací)` : x.exact === false ? ` (Monte Carlo, ${x.permutations} simulací)` : ''}</li>`);
+    if (Number.isFinite(x.p)) h.push(`<li>p-hodnota (oboustranná): <b>${fmtP(x.p)}</b>${x.exact === true ? ` (přesná, ${x.permutations} permutací)` : x.exact === false ? ` (Monte Carlo, ${x.permutations} simulací)` : ''}</li>`);
     if (x.pOneSided !== undefined) h.push(`<li>p-hodnota (jednostranná): ${fmtP(x.pOneSided)}</li>`);
     if (x.effect) h.push(`<li>Velikost efektu: ${Object.entries(x.effect).map(([k, v]) => `${esc(k)} = ${num(v)}`).join(', ')}</li>`);
-    if (x.reference) h.push(`<li>Orientačně ${esc(x.reference.method)}: F(${x.reference.df1}; ${x.reference.df2}) = ${num(x.reference.F)}, p = ${fmtP(x.reference.p)}</li>`);
+    if (x.reference) h.push(`<li>Orientačně ${esc(x.reference.method)}: F(${num(x.reference.df1)}; ${num(x.reference.df2)}) = ${num(x.reference.F)}, p = ${fmtP(x.reference.p)}</li>`);
     h.push('</ul>');
-    h.push(`<p>Na hladině významnosti α = ${num(r.alpha)} je rozdíl <b>${r.significant ? 'statisticky významný' : 'statisticky nevýznamný'}</b>.</p>`);
+    if (r.summary) h.push(`<p>${esc(r.summary)}</p>`);
+    else h.push(`<p>Na hladině významnosti α = ${num(r.alpha)} je rozdíl <b>${r.significant ? 'statisticky významný' : 'statisticky nevýznamný'}</b>.</p>`);
+  }
+  for (const t of r.tables || []) {
+    h.push(`<h2>${esc(t.title)}</h2><table><tr>${t.head.map(x => `<th>${esc(x)}</th>`).join('')}</tr>` +
+      t.rows.map(row => `<tr>${row.map(c => `<td>${cell(c)}</td>`).join('')}</tr>`).join('') + '</table>');
   }
   if (r.notes.length) h.push('<h2>Poznámky</h2><ul>' + r.notes.map(n => `<li>${esc(n)}</li>`).join('') + '</ul>');
   return h.join('\n');

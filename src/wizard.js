@@ -223,7 +223,7 @@ function diffBased(report, method, diffs, small, labels) {
     if (r.nonZero < 6) report.warnings.push(`Nenulových hodnot je ${r.nonZero}: při méně než 6 nelze oboustranně dosáhnout p < 0,05 ani u exaktního testu (nejnižší možné p = ${(2 / 2 ** r.nonZero).toFixed(4)}).`);
   } else if (method === labels.wilId) {
     const r = wilcoxonSignedRank(diffs);
-    report.recommendation = { method: labels.wil, reason: 'Neparametrický test založený na pořadí absolutních odchylek; předpokládá souěmerné rozdělení.' };
+    report.recommendation = { method: labels.wil, reason: 'Neparametrický test založený na pořadí absolutních odchylek; předpokládá souměrné rozdělení.' };
     report.result = {
       method: r.exact ? `${labels.wil} (přesný)` : `${labels.wil} (asymptotický)`,
       statistic: { T: r.T, n: r.n }, p: r.p, n, effect,
@@ -464,7 +464,7 @@ export function analyze(ds, design) {
 }
 
 function finish(report, small) {
-  if (small) report.notes.push('Při n < 10 neuvádějte jen hranici 0,05: uveďte velikost efektu a surová data (MM_1.10).');
+  if (small) report.notes.push('Při n < 10 neuvádějte jen hranici 0,05: uveďte velikost efektu a surová data (MM_1.9).');
   report.significant = report.result ? report.result.p < report.alpha : null;
   return report;
 }
