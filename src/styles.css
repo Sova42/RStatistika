@@ -11,3 +11,10 @@ figure { margin: 1rem 0; }
 svg { max-width: 100%; height: auto; }
 #error { color: #b00020; }
 button { padding: .5rem 1rem; margin-top: .5rem; }
+fieldset { margin: 1rem 0; }
+.method-option { margin: .75rem 0; }
+.method-tag { margin-left: .5rem; padding: 0 .4rem; border-radius: .25rem; font-size: .8em; }
+.method-reco { background: #dafbe1; color: #116329; }
+.method-caution { background: #fff8c5; color: #7d4e00; }
+.method-note { color: #7d4e00; }
+#method-msg { color: #b00020; }

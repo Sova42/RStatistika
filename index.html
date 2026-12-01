@@ -31,6 +31,12 @@
 <label id="row-group">Sloupec se skupinami <select id="group"></select></label>
 <label id="row-col2">Druhé měření <select id="col2"></select></label>
 <label>α <input id="alpha" type="number" min="0.001" max="0.2" step="0.001" value="0.05"></label>
+<fieldset id="method-box" hidden>
+<legend>Metoda vyhodnocení</legend>
+<p><small>Doporučená metoda je předvybraná. Chcete-li, zvolte jinou. V protokolu bude uvedeno, že jde o vaši volbu.</small></p>
+<div id="method-list"></div>
+<p id="method-msg" role="status"></p>
+</fieldset>
 <button id="run" type="button">Vyhodnotit</button>
 </section>
 <section id="step-result" hidden>
