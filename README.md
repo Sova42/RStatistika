@@ -2,11 +2,13 @@
 
 Cross-platform (PWA) aplikace pro statistické zpracování CSV dat. Průvodce (wizard) podle typu úlohy a velikosti vzorku vybere vhodný test, ověří jeho předpoklady a vytvoří protokol. Běží v prohlížeči na Windows, Linux, macOS, Android i iOS. Data se zpracovávají lokálně a aplikace nenačítá žádné externí knihovny.
 
+**Živá verze:** https://sova42.github.io/RStatistika/
+
 Cíl projektu: vývoj aplikace pro statistické zpracování dat pro různé operační systémy. Metodika vychází z výukových materiálů MM_1.x (předmět Metody měření, UP Olomouc), zejména z částí o malých vzorcích (n < 10) a o ANOVA a jejích limitech.
 
 ## Stav
 
-Vývojová verze (etapa 2). Statistické jádro je pokryté automatickými testy, které porovnávají výsledky se SciPy a statsmodels a s příklady z podkladů. Uživatelské rozhraní zatím neprošlo ručním testováním v prohlížečích na všech platformách. PWA nemá ikony a není nasazená na GitHub Pages.
+Vývojová verze (etapa 2). Statistické jádro je pokryté automatickými testy, které porovnávají výsledky se SciPy a statsmodels a s příklady z podkladů. Uživatelské rozhraní zatím neprošlo systémovým ručním testováním v prohlížečích na všech platformách. PWA má ikony (PNG a SVG) a je nasazená na GitHub Pages.
 
 ## Funkce
 
@@ -68,6 +70,7 @@ Po významném výsledku u tří a více skupin se automaticky zobrazí post-hoc
 index.html            vstupní stránka
 manifest.webmanifest  PWA manifest
 sw.js                 service worker (offline cache)
+icons/                ikony PWA (PNG a SVG)
 package.json          skript npm test
 src/app.js            propojení rozhraní (načtení CSV, wizard, export)
 src/csv.js            parser CSV a detekce typů sloupců
@@ -78,9 +81,13 @@ src/samples.js        výběr dat pro grafy podle cíle analýzy
 src/stats/            statistické metody (bez závislosti na DOM)
 test/                 automatické testy (node:test)
 docs/                 dokumentace
-.github/workflows/    CI (npm test)
+.github/workflows/    ci.yml (testy) a pages.yml (nasazení)
 LICENSE               GNU GPL v3
 ```
+
+## Nasazení
+
+Aplikaci na GitHub Pages nasazuje workflow `.github/workflows/pages.yml`. Při každém pushi do `main` spustí testy a pokud projdou, zkopíruje do `_site` jen `index.html`, `manifest.webmanifest`, `sw.js`, `LICENSE` a složky `icons` a `src`. V nastavení repozitáře musí být u Pages zvolený zdroj „GitHub Actions“. Při změně souborů aplikace je potřeba zvýšit číslo verze cache v `sw.js`, jinak prohlížeč může další dobu používat staré soubory.
 
 ## Omezení
 
@@ -89,7 +96,7 @@ LICENSE               GNU GPL v3
 - Dean-Dixonův test má kritické hodnoty jen pro n = 4–9 a α = 0,05.
 - Tukey a Games-Howell předpokládají přibližnou normalitu, kterou lze při n < 10 těžko ověřit.
 - Nezávislost měření (např. obě oči jednoho pacienta) aplikace nemůže zkontrolovat, plyne z designu studie.
-- Chybí: PDF export, ikony PWA, ANOVA s opakovaným měřením a Friedmanův test, bootstrap, Bayesovské metody a Fisherův exaktní test (zmiňované v podkladech MM_1.8 a MM_1.9).
+- Chybí: PDF export, ANOVA s opakovaným měřením a Friedmanův test, bootstrap, Bayesovské metody a Fisherův exaktní test (zmiňované v podkladech MM_1.8 a MM_1.9).
 
 ## Licence
 
