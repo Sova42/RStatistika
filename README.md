@@ -1,33 +1,95 @@
 # RStatistika
 
-Cross-platform (PWA) aplikace pro statistické zpracování CSV dat.
+Cross-platform (PWA) aplikace pro statistické zpracování CSV dat. Průvodce (wizard) podle typu úlohy a velikosti vzorku vybere vhodný test, ověří jeho předpoklady a vytvoří protokol. Běží v prohlížeči na Windows, Linux, macOS, Android i iOS. Data se zpracovávají lokálně a aplikace nenačítá žádné externí knihovny.
 
-## Cíl
-Vývoj aplikace pro statistické zpracování dat pro různé operační systémy (Windows, Linux, macOS, Android, iOS) – bez instalace, běží v prohlížeči a funguje offline.
+Cíl projektu: vývoj aplikace pro statistické zpracování dat pro různé operační systémy. Metodika vychází z výukových materiálů MM_1.x (předmět Metody měření, UP Olomouc), zejména z částí o malých vzorcích (n < 10) a o ANOVA a jejích limitech.
 
-## Funkce (plán)
-- Import CSV (výběr oddělovače, kódování, desetinné čárky)
-- Průvodce (wizard): popis dat -> volba metody -> výsledky
-- Metody: popisná statistika, testy normality, t-test, ANOVA, neparametrické testy, malé vzorky (n < 10)
-- Protokol: export výsledků (HTML/PDF)
+## Stav
 
-## Struktura
-```
-index.html           vstupní stránka
-manifest.webmanifest PWA manifest
-sw.js                service worker (offline)
-src/app.js           start aplikace, wizard
-src/csv.js           načtení CSV
-src/stats/           statistické metody
-src/styles.css       styly
-docs/                podklady a návrh
-```
+Vývojová verze (etapa 2). Statistické jádro je pokryté automatickými testy, které porovnávají výsledky se SciPy a statsmodels a s příklady z podkladů. Uživatelské rozhraní zatím neprošlo ručním testováním v prohlížečích na všech platformách. PWA nemá ikony a není nasazená na GitHub Pages.
 
-## Spuštění
+## Funkce
+
+- Import CSV: automatická detekce oddělovače (`;`, tabulátor, `,`, `|`), desetinné čárky nebo tečky, uvozovek a BOM. Chybějící hodnoty (`NA`, `NaN`, prázdné pole) se počítají zvlášť.
+- Popisná statistika: n, průměr, SD, minimum, kvartily, medián, maximum.
+- Čtyři typy úloh: popis dat, dvě nezávislé skupiny, párové srovnání, tři a více skupin.
+- Kontrola předpokladů: Shapiro-Wilk, Levene, Dean-Dixonův Q-test na odlehlé hodnoty (n = 4–9).
+- Testy: Welchův a párový t-test, Mann-Whitney, jednofaktorová a Welchova ANOVA, Kruskal-Wallis, exaktní permutační testy pro malé vzorky.
+- Post-hoc srovnání: Tukey HSD, Games-Howell, Dunnův test s Holmovou korekcí.
+- Grafy (SVG, bez knihoven): bodový graf všech měření, boxplot, histogram s křivkou normálního rozdělení, Q-Q graf.
+- Protokol: export výsledků včetně grafů do samostatného HTML souboru.
+- Offline provoz přes service worker.
+
+## Rychlý start
+
+Aplikace je statická, stačí ji servírovat přes HTTP (service worker a ES moduly nefungují z `file://`):
+
 ```
 python -m http.server 8000
 ```
-Poté otevřete http://localhost:8000.
+
+Poté otevřete `http://localhost:8000`, nahrajte CSV, zvolte cíl analýzy a sloupce a klikněte na „Vyhodnotit“.
+
+Testy (Node.js 20 nebo novější, bez závislostí):
+
+```
+npm test
+```
+
+## Formát vstupu
+
+První řádek je záhlaví. Sloupec je číselný, pokud jsou všechny jeho neprázdné hodnoty čísla. Ostatní sloupce se berou jako kategoriální a hodí se jako sloupec se skupinami.
+
+```
+skupina;hodnota
+A;7,1
+A;9,8
+B;9,2
+B;11,6
+```
+
+Pro párové srovnání jsou potřeba dva číselné sloupce (např. `vsede;vleze`). Řádek s chybějící hodnotou v jednom z nich se vynechá.
+
+## Jak wizard volí metodu
+
+Malý vzorek znamená, že alespoň jedna skupina (u párů počet párů) má méně než 10 měření.
+
+| Úloha | Malý vzorek (n < 10) | n ≥ 10, normalita nezamítnuta | n ≥ 10, normalita zamítnuta |
+|---|---|---|---|
+| Dvě nezávislé skupiny | exaktní permutační test | Welchův t-test | Mann-Whitney |
+| Párové srovnání | permutační test se změnou znamének | párový t-test | permutační test se změnou znamének |
+| Tři a více skupin | permutační F-test | ANOVA, při nestejných rozptylech Welchova ANOVA | Kruskal-Wallis |
+
+Po významném výsledku u tří a více skupin se automaticky zobrazí post-hoc srovnání: Tukey HSD (vyvážené skupiny, shodné rozptyly), Games-Howell (nestejná n nebo rozptyly) nebo Dunnův test (po Kruskal-Wallisově testu). Při n < 10 wizard test normality záměrně vynechá, protože má velmi nízkou sílu (MM_1.9). Podrobnosti jsou v [docs/metody.md](docs/metody.md).
+
+## Struktura repozitáře
+
+```
+index.html            vstupní stránka
+manifest.webmanifest  PWA manifest
+sw.js                 service worker (offline cache)
+package.json          skript npm test
+src/app.js            propojení rozhraní (načtení CSV, wizard, export)
+src/csv.js            parser CSV a detekce typů sloupců
+src/wizard.js         výběr metody a sestavení výsledku (analyze)
+src/protocol.js       HTML tělo výsledku a protokol
+src/charts.js         grafy v SVG
+src/samples.js        výběr dat pro grafy podle cíle analýzy
+src/stats/            statistické metody (bez závislosti na DOM)
+test/                 automatické testy (node:test)
+docs/                 dokumentace
+.github/workflows/    CI (npm test)
+```
+
+## Omezení
+
+- Mann-Whitney používá normální aproximaci s opravou na shody, Kruskal-Wallis χ² aproximaci. U velmi malých vzorků je nahrazuje permutační test.
+- Rozdělení studentizovaného rozpětí (Tukey, Games-Howell) se počítá numerickou integrací. Odchylka od SciPy je u p-hodnot pod 2·10⁻⁵.
+- Dean-Dixonův test má kritické hodnoty jen pro n = 4–9 a α = 0,05.
+- Tukey a Games-Howell předpokládají přibližnou normalitu, kterou lze při n < 10 těžko ověřit.
+- Nezávislost měření (např. obě oči jednoho pacienta) aplikace nemůže zkontrolovat, plyne z designu studie.
+- Chybí: PDF export, ikony PWA, ANOVA s opakovaným měřením a Friedmanův test, bootstrap, Bayesovské metody a Fisherův exaktní test (zmiňované v podkladech MM_1.8 a MM_1.9).
 
 ## Licence
-Doplnit.
+
+Zatím nestanovena.
