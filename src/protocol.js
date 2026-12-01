@@ -41,14 +41,24 @@ export function renderReportBody(r) {
   return h.join('\n');
 }
 
+export const PROTOCOL_CSS = [
+  'body{font-family:system-ui,sans-serif;max-width:50rem;margin:2rem auto;padding:0 1rem}',
+  'table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.25rem .5rem;text-align:right}',
+  'td:first-child,th:first-child{text-align:left}',
+  'figure{margin:1rem 0}svg{max-width:100%;height:auto}',
+  '@page{size:A4;margin:15mm}',
+  '@media print{body{max-width:none;margin:0;padding:0;font-size:10.5pt}',
+  'h1,h2{break-after:avoid}table,figure,svg,li{break-inside:avoid}}',
+].join('');
+
 export function renderProtocol(r, meta = {}) {
-  const css = 'body{font-family:system-ui,sans-serif;max-width:50rem;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.25rem .5rem;text-align:right}td:first-child,th:first-child{text-align:left}';
   return `<!DOCTYPE html>
-<html lang="cs"><head><meta charset="utf-8"><title>Protokol – RStatistika</title><style>${css}</style></head>
+<html lang="cs"><head><meta charset="utf-8"><title>Protokol – RStatistika</title><style>${PROTOCOL_CSS}</style></head>
 <body>
 <h1>Protokol statistického zpracování</h1>
 <p>Soubor: ${esc(meta.fileName || '-')}<br>Datum: ${esc(meta.date || '-')}<br>Cíl analýzy: ${esc(r.goalLabel || '-')}<br>Hladina významnosti: α = ${num(r.alpha)}</p>
 ${renderReportBody(r)}
+${meta.extraHtml || ''}
 <hr><p><small>Vytvořeno aplikací RStatistika.</small></p>
 </body></html>`;
 }

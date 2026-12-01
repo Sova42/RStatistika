@@ -10,7 +10,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
 const $ = id => document.getElementById(id);
 const fmt = v => (Number.isFinite(v) ? v.toLocaleString('cs-CZ', { maximumFractionDigits: 4 }) : '-');
-let ds = null, fileName = '', lastReport = null, lastExtra = '';
+let ds = null, fileName = '', lastReport = null, lastExtra = '', printFrame = null;
 
 function fillSelect(sel, cols) {
   sel.innerHTML = cols.map(c => `<option></option>`).join('');
@@ -22,6 +22,10 @@ function updateVisibility() {
   $('row-value').hidden = g === 'describe';
   $('row-group').hidden = !(g === 'two' || g === 'multi');
   $('row-col2').hidden = g !== 'paired';
+}
+
+function buildProtocol() {
+  return renderProtocol(lastReport, { fileName, date: new Date().toLocaleString('cs-CZ'), extraHtml: lastExtra });
 }
 
 $('file').addEventListener('change', async ev => {
@@ -49,6 +53,7 @@ $('run').addEventListener('click', () => {
   $('error').textContent = '';
   $('report').innerHTML = '';
   $('download').hidden = true;
+  $('pdf').hidden = true;
   try {
     const design = {
       goal: $('goal').value, valueCol: $('value').value, groupCol: $('group').value,
@@ -58,17 +63,34 @@ $('run').addEventListener('click', () => {
     lastExtra = renderPostHoc(lastReport) + renderCharts(extractSamples(ds, design));
     $('report').innerHTML = renderReportBody(lastReport) + lastExtra;
     $('download').hidden = false;
+    $('pdf').hidden = false;
   } catch (e) {
     $('error').textContent = e.message;
   }
 });
 
 $('download').addEventListener('click', () => {
-  const html = renderProtocol(lastReport, { fileName, date: new Date().toLocaleString('cs-CZ') })
-    .replace('<hr>', lastExtra + '<hr>');
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+  a.href = URL.createObjectURL(new Blob([buildProtocol()], { type: 'text/html' }));
   a.download = 'protokol.html';
   a.click();
   URL.revokeObjectURL(a.href);
+});
+
+$('pdf').addEventListener('click', () => {
+  if (printFrame) printFrame.remove();
+  const frame = document.createElement('iframe');
+  frame.setAttribute('aria-hidden', 'true');
+  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  frame.onload = () => {
+    const w = frame.contentWindow;
+    const base = fileName.replace(/\.[^.]+$/, '') || 'protokol';
+    w.document.title = `Protokol ${base}`;
+    w.addEventListener('afterprint', () => { frame.remove(); if (printFrame === frame) printFrame = null; });
+    w.focus();
+    w.print();
+  };
+  frame.srcdoc = buildProtocol();
+  printFrame = frame;
+  document.body.appendChild(frame);
 });
