@@ -4,12 +4,13 @@ import { analyze } from './wizard.js';
 import { renderReportBody, renderProtocol } from './protocol.js';
 import { extractSamples } from './samples.js';
 import { renderCharts } from './charts.js';
+import { renderPostHoc } from './stats/posthoc.js';
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
 const $ = id => document.getElementById(id);
 const fmt = v => (Number.isFinite(v) ? v.toLocaleString('cs-CZ', { maximumFractionDigits: 4 }) : '-');
-let ds = null, fileName = '', lastReport = null, lastCharts = '';
+let ds = null, fileName = '', lastReport = null, lastExtra = '';
 
 function fillSelect(sel, cols) {
   sel.innerHTML = cols.map(c => `<option></option>`).join('');
@@ -54,8 +55,8 @@ $('run').addEventListener('click', () => {
       col2: $('col2').value, alpha: Number($('alpha').value) || 0.05,
     };
     lastReport = analyze(ds, design);
-    lastCharts = renderCharts(extractSamples(ds, design));
-    $('report').innerHTML = renderReportBody(lastReport) + lastCharts;
+    lastExtra = renderPostHoc(lastReport) + renderCharts(extractSamples(ds, design));
+    $('report').innerHTML = renderReportBody(lastReport) + lastExtra;
     $('download').hidden = false;
   } catch (e) {
     $('error').textContent = e.message;
@@ -64,7 +65,7 @@ $('run').addEventListener('click', () => {
 
 $('download').addEventListener('click', () => {
   const html = renderProtocol(lastReport, { fileName, date: new Date().toLocaleString('cs-CZ') })
-    .replace('<hr>', lastCharts + '<hr>');
+    .replace('<hr>', lastExtra + '<hr>');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
   a.download = 'protokol.html';

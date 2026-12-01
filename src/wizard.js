@@ -1,9 +1,10 @@
-import { summary, mean, sd, clean } from './stats/descriptive.js';
+import { summary, mean, sd } from './stats/descriptive.js';
 import { welchT, pairedT, mannWhitney, oneWayAnova } from './stats/tests.js';
 import { shapiroWilk, levene, kruskalWallis } from './stats/assumptions.js';
 import { permutationTest } from './stats/smallsample.js';
 import { signFlipTest, permutationF } from './stats/exact.js';
 import { dixonQ } from './stats/outliers.js';
+import { tukeyHSD, gamesHowell, welchAnova } from './stats/posthoc.js';
 
 export const GOALS = {
   describe: 'Popis dat',
@@ -103,7 +104,7 @@ export function analyze(ds, design) {
     return finish(report, small);
   }
 
-  let samples = splitByGroup(ds, design.valueCol, design.groupCol);
+  const samples = splitByGroup(ds, design.valueCol, design.groupCol);
   const k = samples.length;
   if (design.goal === 'two' && k !== 2) throw new Error(`Pro dvě skupiny musí mít sloupec "${design.groupCol}" právě 2 úrovně (nalezeno ${k}).`);
   if (design.goal === 'multi' && k < 3) throw new Error(`Pro srovnání více skupin jsou potřeba alespoň 3 úrovně (nalezeno ${k}).`);
@@ -138,10 +139,12 @@ export function analyze(ds, design) {
   const vals = samples.map(s => s.values);
   const lev = levene(vals);
   report.checks.push({ name: 'Shoda rozptylů (Levene)', status: small ? 'info' : lev.p >= alpha ? 'pass' : 'fail', text: `F(${lev.df1}; ${lev.df2}) = ${lev.F.toFixed(3)}, p = ${lev.p.toFixed(4)}${small ? ' (při malém n má test nízkou sílu, vysoké p shodu neprokazuje)' : ''}` });
-  if (Math.max(...vals.map(v => v.length)) !== minN) report.warnings.push('Skupiny nejsou vyvážené: při nestejných rozptylech roste skutečná chyba I. druhu. Plánujte stejná n (MM_1.10).');
+  const balanced = vals.every(v => v.length === vals[0].length);
+  if (!balanced) report.warnings.push('Skupiny nejsou vyvážené: při nestejných rozptylech roste skutečná chyba I. druhu. Plánujte stejná n (MM_1.10).');
   const an = oneWayAnova(vals);
   const eta2 = an.ssb / (an.ssb + an.ssw);
   const effect = { eta2 };
+  let parametric = true;
   if (small) {
     const r = permutationF(vals);
     report.recommendation = { method: 'Permutační F-test', reason: 'Malé n a nejistá normalita: přesná p-hodnota bez předpokladu tvaru rozdělení (MM_1.10).' };
@@ -149,12 +152,26 @@ export function analyze(ds, design) {
   } else if (normal && lev.p >= alpha) {
     report.recommendation = { method: 'Jednofaktorová ANOVA', reason: 'Normalita i shoda rozptylů nebyly zamítnuty, n ≥ 10.' };
     report.result = { method: 'Jednofaktorová ANOVA', statistic: { F: an.F, df1: an.df1, df2: an.df2 }, p: an.p, effect };
+  } else if (normal) {
+    const r = welchAnova(samples);
+    report.recommendation = { method: 'Welchova ANOVA', reason: 'Normalita nebyla zamítnuta, ale rozptyly se liší (Levene): Welchova ANOVA udrží chybu I. druhu i při nestejných rozptylech (MM_1.10).' };
+    report.result = { method: 'Welchova ANOVA', statistic: { F: r.F, df1: r.df1, df2: r.df2 }, p: r.p, effect };
   } else {
+    parametric = false;
     const r = kruskalWallis(vals);
-    report.recommendation = { method: 'Kruskal-Wallisův test', reason: normal ? 'Rozptyly se liší (Welchova ANOVA zatím není implementována).' : 'Normalita zamítnuta: neparametrická alternativa ANOVA.' };
+    report.recommendation = { method: 'Kruskal-Wallisův test', reason: 'Normalita zamítnuta: neparametrická alternativa ANOVA.' };
     report.result = { method: 'Kruskal-Wallisův test (χ² aproximace)', statistic: { H: r.H, df: r.df }, p: r.p, effect };
   }
-  report.notes.push('Významný výsledek neříká, které skupiny se liší: post-hoc testy (Tukey HSD, Games-Howell) zatím nejsou implementovány.');
+  if (report.result.p < alpha) {
+    if (parametric) {
+      const useGH = !balanced || (!small && lev.p < alpha);
+      report.postHoc = useGH
+        ? { ...gamesHowell(samples, alpha), reason: 'Nestejná n nebo rozptyly: Games-Howellův test udrží chybu I. druhu (MM_1.10). Předpokládá přibližnou normalitu.' }
+        : { ...tukeyHSD(samples, alpha), reason: 'Vyvážené skupiny a shodné rozptyly: Tukey HSD (MM_1.10). Předpokládá přibližnou normalitu, při n < 10 ji nelze ověřit.' };
+    } else {
+      report.notes.push('Post-hoc srovnání po Kruskal-Wallisově testu (Dunnův test) zatím není implementováno.');
+    }
+  }
   return finish(report, small);
 }
 
