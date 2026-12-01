@@ -55,6 +55,7 @@ function updateVisibility() {
   $('row-cols').hidden = g !== 'repeated';
   $('row-fa').hidden = g !== 'twoway';
   $('row-fb').hidden = g !== 'twoway';
+  $('alpha').parentElement.hidden = g === 'describe';
   $('goal-hint').textContent = GOAL_HINTS[g] || '';
 }
 
