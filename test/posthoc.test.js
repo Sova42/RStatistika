@@ -48,7 +48,7 @@ test('Welchova ANOVA odpovida statsmodels (a slidum: p = 0,055)', () => {
 
 test('Wizard: 3 x 5, vyvazene -> permutacni F + Tukey HSD', () => {
   const r = analyze(dsOf([A, B, C]), design);
-  assert.equal(r.recommendation.method, 'Permutační F-test');
+  assert.equal(r.recommendation.method, 'ANOVA - permutační F-test');
   assert.equal(r.postHoc.method, 'Tukey HSD');
   close(r.postHoc.rows[1].p, 0.0232, 5e-4);
 });
@@ -61,7 +61,7 @@ test('Wizard: nevyvazene skupiny -> Games-Howell', () => {
 
 test('Wizard: n = 12, nestejne rozptyly -> Welchova ANOVA + Games-Howell', () => {
   const r = analyze(dsOf(G3), design);
-  assert.equal(r.recommendation.method, 'Welchova ANOVA');
+  assert.equal(r.recommendation.method, 'ANOVA - Welch');
   close(r.result.statistic.F, 90.004074, 1e-3);
   assert.ok(r.result.p < 1e-8);
   assert.equal(r.postHoc.method, 'Games-Howell');
@@ -69,7 +69,7 @@ test('Wizard: n = 12, nestejne rozptyly -> Welchova ANOVA + Games-Howell', () =>
 
 test('Wizard: n = 12, shodne rozptyly -> ANOVA + Tukey HSD', () => {
   const r = analyze(dsOf(H3), design);
-  assert.equal(r.recommendation.method, 'Jednofaktorová ANOVA');
+  assert.equal(r.recommendation.method, 'ANOVA - klasická (Fisher)');
   assert.equal(r.postHoc.method, 'Tukey HSD');
   const ref = [0.012877673486322516, 1.5680458246292162e-06, 0.008831049178859351];
   r.postHoc.rows.forEach((row, i) => close(row.p, ref[i], 2e-5));

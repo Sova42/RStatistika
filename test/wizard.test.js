@@ -72,7 +72,7 @@ test('Wizard: dve skupiny, n = 5 -> exaktni permutacni test', () => {
 test('Wizard: tri skupiny, n = 5 -> permutacni F', () => {
   const csv = 'g;x\n' + [...A.map(v => 'A;' + v), ...B.map(v => 'B;' + v), ...C.map(v => 'C;' + v)].join('\n');
   const r = analyze(toDataset(parseCSV(csv)), { goal: 'multi', valueCol: 'x', groupCol: 'g' });
-  assert.equal(r.recommendation.method, 'Permutační F-test');
+  assert.equal(r.recommendation.method, 'ANOVA - permutační F-test');
   close(r.result.p, 0.03217418, 1e-8);
   assert.ok(r.result.reference.p > 0);
 });
