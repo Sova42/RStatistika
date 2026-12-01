@@ -79,6 +79,7 @@ src/stats/            statistické metody (bez závislosti na DOM)
 test/                 automatické testy (node:test)
 docs/                 dokumentace
 .github/workflows/    CI (npm test)
+LICENSE               GNU GPL v3
 ```
 
 ## Omezení
@@ -92,4 +93,6 @@ docs/                 dokumentace
 
 ## Licence
 
-Zatím nestanovena.
+Copyright (C) 2026 Sova42 (Owl42)
+
+Tento program je svobodný software: můžete ho šířit a upravovat podle podmínek GNU General Public License ve verzi 3, vydávané Free Software Foundation. Pozdější verze licence se neuplatňují (SPDX: `GPL-3.0-only`). Program je šířen v naději, že bude užitečný, ale bez jakékoli záruky. Úplné znění je v souboru [LICENSE](LICENSE) (originál v angličtině).
