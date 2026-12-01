@@ -18,3 +18,11 @@ fieldset { margin: 1rem 0; }
 .method-caution { background: #fff8c5; color: #7d4e00; }
 .method-note { color: #7d4e00; }
 #method-msg { color: #b00020; }
+.lede { margin: .5rem 0 1.25rem; }
+.hint { color: #57606a; font-size: .9em; margin: .25rem 0; }
+label > .hint { display: block; }
+.plan { margin: .75rem 0; padding: .5rem .75rem; background: #f6f8fa; border-left: 4px solid #1f6feb; }
+.plan:empty { display: none; }
+.plan-error { border-left-color: #b00020; color: #b00020; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.actions button { margin-top: 0; }

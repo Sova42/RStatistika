@@ -1,7 +1,7 @@
 import { parseCSV, toDataset } from './csv.js';
 import { summary } from './stats/descriptive.js';
 import { analyze, suggestMethods } from './wizard.js';
-import { renderReportBody, renderProtocol } from './protocol.js';
+import { renderReportBody, renderProtocol, fmtP } from './protocol.js';
 import { extractSamples } from './samples.js';
 import { renderCharts } from './charts.js';
 import { renderPostHoc } from './stats/posthoc.js';
@@ -10,7 +10,15 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
 const $ = id => document.getElementById(id);
 const fmt = v => (Number.isFinite(v) ? v.toLocaleString('cs-CZ', { maximumFractionDigits: 4 }) : '-');
-let ds = null, fileName = '', lastReport = null, lastExtra = '', printFrame = null, userMethod = null;
+let ds = null, fileName = '', lastReport = null, lastExtra = '', printFrame = null;
+let userMethod = null, othersOpen = false, suggestion = null;
+
+const GOAL_HINTS = {
+  describe: 'Jen popíše data: počet, průměr, směrodatnou odchylku a kvartily. Nic netestuje.',
+  two: 'Porovná dva nezávislé soubory (např. mladí × starší). Data musí být v „dlouhém“ formátu: jeden sloupec s hodnotami a jeden se značkou skupiny (právě 2 různé značky).',
+  paired: 'Porovná dvě měření téhož subjektu (např. ráno × večer). Každý řádek je jedna osoba, obě měření jsou ve dvou číselných sloupcích.',
+  multi: 'Porovná tři a více nezávislých skupin. Jeden sloupec s hodnotami a jeden se značkou skupiny (alespoň 3 různé značky).',
+};
 
 function fillSelect(sel, cols) {
   sel.innerHTML = cols.map(c => `<option></option>`).join('');
@@ -22,6 +30,7 @@ function updateVisibility() {
   $('row-value').hidden = g === 'describe';
   $('row-group').hidden = !(g === 'two' || g === 'multi');
   $('row-col2').hidden = g !== 'paired';
+  $('goal-hint').textContent = GOAL_HINTS[g] || '';
 }
 
 function designFromForm() {
@@ -31,11 +40,6 @@ function designFromForm() {
   };
 }
 
-function selectedMethod() {
-  const r = document.querySelector('input[name="method"]:checked');
-  return r ? r.value : undefined;
-}
-
 function tag(text, cls) {
   const s = document.createElement('span');
   s.className = `method-tag ${cls}`;
@@ -43,15 +47,45 @@ function tag(text, cls) {
   return s;
 }
 
+function setPlan(text, isError = false) {
+  const p = $('plan');
+  p.textContent = text;
+  p.className = isError ? 'plan plan-error' : 'plan';
+}
+
+function updatePlan() {
+  if (!suggestion) return;
+  const rec = suggestion.options.find(o => o.recommended);
+  const chosen = suggestion.options.find(o => o.id === userMethod) || rec;
+  let text = chosen === rec
+    ? `Bude použita doporučená metoda: ${rec.label}.`
+    : `Bude použita vaše volba: ${chosen.label} (doporučená byla: ${rec.label}).`;
+  if (chosen !== rec && chosen.note) text += ` Pozor: ${chosen.note}`;
+  if (!othersOpen) text += ' Jinou metodu můžete zvolit tlačítkem „Ostatní metody“.';
+  setPlan(text);
+}
+
 function refreshMethods() {
-  const box = $('method-box'), list = $('method-list'), msg = $('method-msg');
+  const box = $('method-box'), list = $('method-list'), others = $('others');
   list.textContent = '';
-  msg.textContent = '';
-  if (!ds || $('goal').value === 'describe') { box.hidden = true; return; }
-  box.hidden = false;
+  suggestion = null;
+  if (!ds) { box.hidden = true; others.hidden = true; setPlan(''); return; }
+  if ($('goal').value === 'describe') {
+    box.hidden = true; others.hidden = true;
+    setPlan('Po kliknutí na „Vyhodnotit“ se zobrazí popisné statistiky všech číselných sloupců. Žádný test se neprovádí.');
+    return;
+  }
   let s;
-  try { s = suggestMethods(ds, designFromForm()); } catch (e) { msg.textContent = e.message; return; }
-  const chosen = s.options.some(o => o.id === userMethod) ? userMethod : s.auto;
+  try { s = suggestMethods(ds, designFromForm()); } catch (e) {
+    box.hidden = true; others.hidden = true;
+    setPlan(`${e.message} Zkontrolujte výběr sloupců výše.`, true);
+    return;
+  }
+  suggestion = s;
+  if (!s.options.some(o => o.id === userMethod)) userMethod = null;
+  const chosenId = userMethod || s.auto;
+  others.hidden = false;
+  box.hidden = !othersOpen;
   for (const o of s.options) {
     const label = document.createElement('label');
     label.className = 'method-option';
@@ -59,8 +93,8 @@ function refreshMethods() {
     input.type = 'radio';
     input.name = 'method';
     input.value = o.id;
-    input.checked = o.id === chosen;
-    input.addEventListener('change', () => { userMethod = o.recommended ? null : o.id; });
+    input.checked = o.id === chosenId;
+    input.addEventListener('change', () => { userMethod = o.recommended ? null : o.id; updatePlan(); });
     const name = document.createElement('b');
     name.textContent = o.label;
     label.append(input, ' ', name);
@@ -77,6 +111,27 @@ function refreshMethods() {
     }
     list.append(label);
   }
+  updatePlan();
+}
+
+function setOthers(open) {
+  othersOpen = open;
+  if (!open) userMethod = null;
+  $('others').textContent = open ? 'Skrýt ostatní metody' : 'Ostatní metody';
+  $('others').setAttribute('aria-expanded', String(open));
+  refreshMethods();
+}
+
+function resultHint(r) {
+  if (!r.result) return 'Tabulka ukazuje popisné statistiky. Chcete-li porovnávat skupiny, vraťte se do kroku 2 a zvolte jiný cíl analýzy.';
+  const p = r.result.p;
+  const parts = [`p = ${fmtP(p)} ${r.significant ? 'je menší než' : 'není menší než'} zvolené α = ${fmt(r.alpha)}.`];
+  parts.push(r.significant
+    ? 'Data jsou v rozporu s hypotézou, že rozdíl neexistuje. Neříká to nic o tom, zda je rozdíl prakticky významný: posuďte velikost efektu a grafy.'
+    : 'Rozdíl se nepodařilo prokázat. Neznamená to, že neexistuje, zejména u malých vzorků.');
+  if (r.postHoc) parts.push('Které dvojice se liší, ukazuje post-hoc srovnání níže.');
+  parts.push('Před interpretací si přečtěte „Kontrolu předpokladů“ a „Upozornění“. Protokol můžete stáhnout nebo uložit jako PDF.');
+  return parts.join(' ');
 }
 
 function buildProtocol() {
@@ -92,6 +147,7 @@ $('file').addEventListener('change', async ev => {
   const head = ['name', 'n', 'missing', 'mean', 'sd', 'min', 'q1', 'median', 'q3', 'max'];
   $('preview').textContent = `Řádků: ${ds.nRows}, sloupců: ${ds.columns.length}\n\n` + head.join('\t') + '\n' +
     numeric.map(c => { const s = { name: c.name, ...summary(c.values) }; return head.map(h => (h === 'name' ? s.name : fmt(s[h]))).join('\t'); }).join('\n');
+  $('preview-hint').hidden = false;
   fillSelect($('value'), numeric);
   fillSelect($('col2'), numeric);
   fillSelect($('group'), ds.columns);
@@ -99,6 +155,9 @@ $('file').addEventListener('change', async ev => {
   $('step-setup').hidden = false;
   $('step-result').hidden = true;
   userMethod = null;
+  othersOpen = false;
+  $('others').textContent = 'Ostatní metody';
+  $('others').setAttribute('aria-expanded', 'false');
   updateVisibility();
   refreshMethods();
 });
@@ -111,23 +170,26 @@ for (const id of ['goal', 'value', 'group', 'col2']) {
   });
 }
 $('alpha').addEventListener('input', refreshMethods);
+$('others').addEventListener('click', () => setOthers(!othersOpen));
 
 $('run').addEventListener('click', () => {
   $('step-result').hidden = false;
   $('error').textContent = '';
+  $('result-hint').textContent = '';
   $('report').innerHTML = '';
   $('download').hidden = true;
   $('pdf').hidden = true;
   try {
     const design = designFromForm();
-    if (design.goal !== 'describe') design.method = selectedMethod();
+    if (design.goal !== 'describe' && userMethod) design.method = userMethod;
     lastReport = analyze(ds, design);
     lastExtra = renderPostHoc(lastReport) + renderCharts(extractSamples(ds, design));
     $('report').innerHTML = renderReportBody(lastReport) + lastExtra;
+    $('result-hint').textContent = resultHint(lastReport);
     $('download').hidden = false;
     $('pdf').hidden = false;
   } catch (e) {
-    $('error').textContent = e.message;
+    $('error').textContent = `${e.message} Zkontrolujte výběr sloupců a metody v kroku 2.`;
   }
 });
 

@@ -13,10 +13,13 @@
 <body>
 <header><h1>RStatistika</h1></header>
 <main id="app">
+<p class="lede">Postup má tři kroky: <b>1.</b> načtěte soubor CSV, <b>2.</b> zvolte, co chcete zjistit, a aplikace navrhne vhodnou metodu, <b>3.</b> vyhodnoťte data a uložte protokol. Data zůstávají ve vašem prohlížeči a nikam se neodesílají.</p>
 <section id="step-import">
 <h2>1. Načtení dat</h2>
+<p class="hint">Vyberte soubor CSV. První řádek musí obsahovat názvy sloupců, každý další řádek je jedno měření nebo jedna osoba. Ukázkové soubory najdete ve složce <code>examples/</code> v repozitáři.</p>
 <input type="file" id="file" accept=".csv,text/csv">
 <pre id="preview"></pre>
+<p id="preview-hint" class="hint" hidden>Zkontrolujte počet řádků a sloupců. Tabulka ukazuje jen číselné sloupce; sloupec <i>missing</i> udává, kolik hodnot chybí a při výpočtu se vynechá. Pokračujte krokem 2.</p>
 </section>
 <section id="step-setup" hidden>
 <h2>2. Cíl analýzy</h2>
@@ -27,21 +30,30 @@
 <option value="paired">Párové srovnání (před/po)</option>
 <option value="multi">Porovnání tří a více skupin</option>
 </select></label>
-<label id="row-value">Sloupec s hodnotami <select id="value"></select></label>
-<label id="row-group">Sloupec se skupinami <select id="group"></select></label>
-<label id="row-col2">Druhé měření <select id="col2"></select></label>
-<label>α <input id="alpha" type="number" min="0.001" max="0.2" step="0.001" value="0.05"></label>
-<fieldset id="method-box" hidden>
-<legend>Metoda vyhodnocení</legend>
-<p><small>Doporučená metoda je předvybraná. Chcete-li, zvolte jinou. V protokolu bude uvedeno, že jde o vaši volbu.</small></p>
-<div id="method-list"></div>
-<p id="method-msg" role="status"></p>
-</fieldset>
+<p id="goal-hint" class="hint"></p>
+<label id="row-value">Sloupec s hodnotami <select id="value"></select>
+<small class="hint">Číselné měření, které se porovnává (např. průměr zornice v mm).</small></label>
+<label id="row-group">Sloupec se skupinami <select id="group"></select>
+<small class="hint">Značka skupiny u každého řádku (např. věková skupina).</small></label>
+<label id="row-col2">Druhé měření <select id="col2"></select>
+<small class="hint">Druhé měření téhož subjektu na stejném řádku. Sloupec „s hodnotami“ je první měření.</small></label>
+<label>α <input id="alpha" type="number" min="0.001" max="0.2" step="0.001" value="0.05">
+<small class="hint">Hladina významnosti: nejvyšší p-hodnota, kterou ještě považujete za průkazný rozdíl. Běžně 0,05.</small></label>
+<p id="plan" class="plan" role="status" aria-live="polite"></p>
+<div class="actions">
 <button id="run" type="button">Vyhodnotit</button>
+<button id="others" type="button" aria-expanded="false" aria-controls="method-box" hidden>Ostatní metody</button>
+</div>
+<fieldset id="method-box" hidden>
+<legend>Ostatní metody</legend>
+<p class="hint">Seznam obsahuje metody, které lze na načtená data spustit. Doporučená metoda je předvybraná. Metody označené „s výhradou“ jdou použít, ale porušují některý předpoklad (viz poznámka u metody). Vaše volba se zapíše do protokolu. Po výběru klikněte na „Vyhodnotit“.</p>
+<div id="method-list"></div>
+</fieldset>
 </section>
 <section id="step-result" hidden>
 <h2>3. Výsledek</h2>
 <div id="error" role="alert"></div>
+<p id="result-hint" class="plan" role="status"></p>
 <div id="report"></div>
 <button id="download" type="button" hidden>Stáhnout protokol (HTML)</button>
 <button id="pdf" type="button" hidden>Uložit jako PDF (tisk)</button>
