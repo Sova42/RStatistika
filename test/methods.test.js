@@ -34,12 +34,20 @@ test('methods: doporucena metoda odpovida pravidlum', () => {
   assert.equal(autoMethod('multi', { small: false, normal: true, levP: 0.5, alpha: 0.05 }), 'anova');
   assert.equal(autoMethod('multi', { small: false, normal: true, levP: 0.01, alpha: 0.05 }), 'welchanova');
   assert.equal(autoMethod('multi', { small: false, normal: false, levP: 0.5, alpha: 0.05 }), 'kruskal');
+  assert.equal(autoMethod('one', { small: true, normal: null }), 'perm1');
+  assert.equal(autoMethod('one', { small: false, normal: false }), 'perm1');
+  assert.equal(autoMethod('one', { small: false, normal: true }), 't1');
+  assert.equal(autoMethod('repeated', { small: true, normal: null }), 'permRM');
+  assert.equal(autoMethod('repeated', { small: false, normal: false }), 'friedman');
+  assert.equal(autoMethod('repeated', { small: false, normal: true }), 'rmanova');
+  assert.equal(autoMethod('twoway', { replicated: true }), 'anova2');
+  assert.equal(autoMethod('twoway', { replicated: false }), 'anova2add');
   assert.equal(autoMethod('describe', {}), null);
 });
 
 test('methods: prave jedna doporucena, ostatni suitable nebo caution', () => {
-  for (const goal of ['two', 'paired', 'multi']) {
-    const a = assessMethods(goal, { small: false, normal: true, levP: 0.5, alpha: 0.05 });
+  for (const goal of ['one', 'two', 'paired', 'multi', 'repeated', 'twoway']) {
+    const a = assessMethods(goal, { small: false, normal: true, levP: 0.5, alpha: 0.05, replicated: true });
     assert.equal(a.options.filter(o => o.recommended).length, 1);
     assert.equal(a.options.length, methodIds(goal).length);
     a.options.forEach(o => assert.ok(['recommended', 'suitable', 'caution'].includes(o.status)));
@@ -138,7 +146,7 @@ test('analyze: Welchova ANOVA zvolena uzivatelem, bez upozorneni', () => {
   const r = analyze(dsOf(N3), { ...multi, method: 'welchanova' });
   assert.equal(r.result.method, 'Welchova ANOVA');
   assert.equal(r.methodChoice.byUser, true);
-  assert.equal(r.methodChoice.recommended, 'Jednofaktorová ANOVA');
+  assert.equal(r.methodChoice.recommended, 'ANOVA - klasická (Fisher)');
   assert.ok(!r.warnings.some(w => w.startsWith('Zvolená metoda')));
 });
 
