@@ -50,7 +50,7 @@ test('methods: prave jedna doporucena, ostatni suitable nebo caution', () => {
 test('suggestMethods: tri normalni skupiny se shodnymi rozptyly -> ANOVA', () => {
   const s = suggestMethods(dsOf(N3), multi);
   assert.equal(s.auto, 'anova');
-  assert.equal(s.options.length, 4);
+  assert.equal(s.options.length, 5);
   assert.equal(byId(s, 'anova').status, 'recommended');
   assert.equal(byId(s, 'kruskal').status, 'suitable');
   assert.equal(byId(s, 'permF').status, 'suitable');

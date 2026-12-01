@@ -6,6 +6,7 @@ import { signFlipTest, permutationF } from './stats/exact.js';
 import { dixonQ } from './stats/outliers.js';
 import { tukeyHSD, gamesHowell, welchAnova } from './stats/posthoc.js';
 import { dunnTest } from './stats/dunn.js';
+import { studentT, brownForsytheAnova, wilcoxonSignedRank } from './stats/variants.js';
 import { assessMethods, methodIds } from './methods.js';
 
 export const GOALS = {
@@ -91,6 +92,10 @@ function groupsTable(samples) {
   return samples.map(s => ({ name: s.name, ...summary(s.values) }));
 }
 
+function leveneCheck(lev, small, alpha) {
+  return { name: 'Shoda rozptylů (Levene)', status: small ? 'info' : lev.p >= alpha ? 'pass' : 'fail', text: `F(${lev.df1}; ${lev.df2}) = ${lev.F.toFixed(3)}, p = ${lev.p.toFixed(4)}${small ? ' (při malém n má test nízkou sílu, vysoké p shodu neprokazuje)' : ''}` };
+}
+
 function pickMethod(design, goal, assess) {
   if (design.method === undefined || design.method === null || design.method === '') return assess.auto;
   if (!methodIds(goal).includes(design.method)) throw new Error(`Metoda "${design.method}" není pro zvolený cíl analýzy dostupná.`);
@@ -114,17 +119,14 @@ export function suggestMethods(ds, design) {
     const { diffs } = loadPairs(ds, design);
     const small = diffs.length < SMALL_N;
     const normal = small ? null : normalFrom(shapiroRows([{ name: 'rozdíly', values: diffs }]), alpha);
-    return assessMethods('paired', { small, normal, alpha });
+    return assessMethods('paired', { small, normal, alpha, nonZero: diffs.filter(d => d !== 0).length });
   }
   if (design.goal === 'two' || design.goal === 'multi') {
     const samples = loadGroups(ds, design);
-    const small = Math.min(...samples.map(s => s.values.length)) < SMALL_N;
-    const ctx = { small, normal: small ? null : normalFrom(shapiroRows(samples), alpha), alpha };
-    if (design.goal === 'multi') {
-      const vals = samples.map(s => s.values);
-      ctx.levP = levene(vals).p;
-      ctx.balanced = vals.every(v => v.length === vals[0].length);
-    }
+    const vals = samples.map(s => s.values);
+    const small = Math.min(...vals.map(v => v.length)) < SMALL_N;
+    const ctx = { small, normal: small ? null : normalFrom(shapiroRows(samples), alpha), alpha, levP: levene(vals).p };
+    if (design.goal === 'multi') ctx.balanced = vals.every(v => v.length === vals[0].length);
     return assessMethods(design.goal, ctx);
   }
   return { auto: null, options: [] };
@@ -146,7 +148,7 @@ export function analyze(ds, design) {
     report.groups = groupsTable([{ name: a.name, values: xs }, { name: b.name, values: ys }, { name: `rozdíl (${a.name} - ${b.name})`, values: diffs }]);
     checkOutliers([{ name: `rozdíl`, values: diffs }], report);
     const normal = checkNormality([{ name: 'rozdíly', values: diffs }], small, alpha, report);
-    const assess = assessMethods('paired', { small, normal, alpha });
+    const assess = assessMethods('paired', { small, normal, alpha, nonZero: diffs.filter(d => d !== 0).length });
     const method = pickMethod(design, 'paired', assess);
     const effect = { meanDiff: mean(diffs), dz: sd(diffs) > 0 ? mean(diffs) / sd(diffs) : NaN };
     if (method === 'permpaired') {
@@ -157,6 +159,15 @@ export function analyze(ds, design) {
       };
       report.result = { method: report.recommendation.method, p: r.pTwoSided, pOneSided: r.pOneSided, exact: r.exact, permutations: r.permutations, n, nonZero: r.nonZero, effect };
       if (r.nonZero < 6) report.warnings.push(`Nenulových párů je ${r.nonZero}: při méně než 6 nelze oboustranně dosáhnout p < 0,05 ani u exaktního testu (nejnižší možné p = ${(2 / 2 ** r.nonZero).toFixed(4)}).`);
+    } else if (method === 'wilcoxon') {
+      const r = wilcoxonSignedRank(diffs);
+      report.recommendation = { method: 'Wilcoxonův znaménkový test', reason: 'Neparametrický test založený na pořadí absolutních rozdílů; předpokládá souěmerné rozdělení rozdílů.' };
+      report.result = {
+        method: r.exact ? 'Wilcoxonův znaménkový test (přesný)' : 'Wilcoxonův znaménkový test (asymptotický)',
+        statistic: { T: r.T, n: r.n }, p: r.p, n, effect,
+        ...(r.exact ? { exact: true, permutations: 2 ** r.n } : {}),
+      };
+      if (r.n < 6) report.warnings.push(`Nenulových rozdílů je ${r.n}: při méně než 6 nelze oboustranně dosáhnout p < 0,05.`);
     } else {
       const r = pairedT(xs, ys);
       report.recommendation = { method: 'Párový t-test', reason: 'Normalita rozdílů nebyla zamítnuta, n ≥ 10.' };
@@ -175,7 +186,8 @@ export function analyze(ds, design) {
   report.notes.push('Nezávislost měření plyne z designu studie, ne z testu: obě oči téhož pacienta nebo opakovaná měření jednoho oka nejsou nezávislá (MM_1.10).');
 
   if (design.goal === 'two') {
-    const assess = assessMethods('two', { small, normal, alpha });
+    const lev2 = levene(samples.map(s => s.values));
+    const assess = assessMethods('two', { small, normal, alpha, levP: lev2.p });
     const method = pickMethod(design, 'two', assess);
     const [A, B] = samples, a = A.values, b = B.values;
     const sdPool = Math.sqrt(((a.length - 1) * sd(a) ** 2 + (b.length - 1) * sd(b) ** 2) / (a.length + b.length - 2));
@@ -189,6 +201,11 @@ export function analyze(ds, design) {
       const r = welchT(a, b);
       report.recommendation = { method: 'Welchův t-test', reason: 'Normalita nebyla zamítnuta, n ≥ 10; Welchova varianta nevyžaduje shodu rozptylů.' };
       report.result = { method: 'Welchův t-test', statistic: { t: r.t, df: r.df }, p: r.p, effect };
+    } else if (method === 'student') {
+      const r = studentT(a, b);
+      report.checks.push(leveneCheck(lev2, small, alpha));
+      report.recommendation = { method: 'Studentův t-test (shodné rozptyly)', reason: 'Porovnání průměrů při shodných rozptylech.' };
+      report.result = { method: 'Studentův t-test (shodné rozptyly)', statistic: { t: r.t, df: r.df }, p: r.p, effect };
     } else {
       const r = mannWhitney(a, b);
       report.recommendation = { method: 'Mann-Whitneyův test', reason: 'Normalita zamítnuta: neparametrický test založený na pořadí.' };
@@ -200,7 +217,7 @@ export function analyze(ds, design) {
 
   const vals = samples.map(s => s.values);
   const lev = levene(vals);
-  report.checks.push({ name: 'Shoda rozptylů (Levene)', status: small ? 'info' : lev.p >= alpha ? 'pass' : 'fail', text: `F(${lev.df1}; ${lev.df2}) = ${lev.F.toFixed(3)}, p = ${lev.p.toFixed(4)}${small ? ' (při malém n má test nízkou sílu, vysoké p shodu neprokazuje)' : ''}` });
+  report.checks.push(leveneCheck(lev, small, alpha));
   const balanced = vals.every(v => v.length === vals[0].length);
   if (!balanced) report.warnings.push('Skupiny nejsou vyvážené: při nestejných rozptylech roste skutečná chyba I. druhu. Plánujte stejná n (MM_1.10).');
   const assess = assessMethods('multi', { small, normal, alpha, levP: lev.p, balanced });
@@ -220,6 +237,10 @@ export function analyze(ds, design) {
     const r = welchAnova(samples);
     report.recommendation = { method: 'Welchova ANOVA', reason: 'Normalita nebyla zamítnuta, ale rozptyly se liší (Levene): Welchova ANOVA udrží chybu I. druhu i při nestejných rozptylech (MM_1.10).' };
     report.result = { method: 'Welchova ANOVA', statistic: { F: r.F, df1: r.df1, df2: r.df2 }, p: r.p, effect };
+  } else if (method === 'bfanova') {
+    const r = brownForsytheAnova(vals);
+    report.recommendation = { method: 'Brown-Forsytheova ANOVA', reason: 'Robustní varianta ANOVA pro nestejné rozptyly.' };
+    report.result = { method: 'Brown-Forsytheova ANOVA', statistic: { F: r.F, df1: r.df1, df2: r.df2 }, p: r.p, effect };
   } else {
     const r = kruskalWallis(vals);
     report.recommendation = { method: 'Kruskal-Wallisův test', reason: 'Normalita zamítnuta: neparametrická alternativa ANOVA.' };
@@ -228,9 +249,10 @@ export function analyze(ds, design) {
   annotateChoice(report, assess, method);
   if (report.result.p < alpha) {
     if (parametric) {
-      const useGH = !balanced || (!small && lev.p < alpha);
+      const robust = method === 'welchanova' || method === 'bfanova';
+      const useGH = robust || !balanced || (!small && lev.p < alpha);
       report.postHoc = useGH
-        ? { ...gamesHowell(samples, alpha), reason: 'Nestejná n nebo rozptyly: Games-Howellův test udrží chybu I. druhu (MM_1.10). Předpokládá přibližnou normalitu.' }
+        ? { ...gamesHowell(samples, alpha), reason: 'Nestejná n nebo rozptyly, případně zvolená robustní ANOVA: Games-Howellův test udrží chybu I. druhu (MM_1.10). Předpokládá přibližnou normalitu.' }
         : { ...tukeyHSD(samples, alpha), reason: 'Vyvážené skupiny a shodné rozptyly: Tukey HSD (MM_1.10). Předpokládá přibližnou normalitu, při n < 10 ji nelze ověřit.' };
     } else {
       report.postHoc = { ...dunnTest(samples, alpha), reason: 'Po Kruskal-Wallisově testu: Dunnův test na průměrných pořadích s Holmovou korekcí vícenásobného srovnání. Porovnává rozdělení, ne přímo průměry.' };
