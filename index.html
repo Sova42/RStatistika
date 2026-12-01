@@ -15,6 +15,27 @@
 <input type="file" id="file" accept=".csv,text/csv">
 <pre id="preview"></pre>
 </section>
+<section id="step-setup" hidden>
+<h2>2. Cíl analýzy</h2>
+<label>Cíl
+<select id="goal">
+<option value="describe">Popis dat</option>
+<option value="two">Porovnání dvou nezávislých skupin</option>
+<option value="paired">Párové srovnání (před/po)</option>
+<option value="multi">Porovnání tří a více skupin</option>
+</select></label>
+<label id="row-value">Sloupec s hodnotami <select id="value"></select></label>
+<label id="row-group">Sloupec se skupinami <select id="group"></select></label>
+<label id="row-col2">Druhé měření <select id="col2"></select></label>
+<label>α <input id="alpha" type="number" min="0.001" max="0.2" step="0.001" value="0.05"></label>
+<button id="run" type="button">Vyhodnotit</button>
+</section>
+<section id="step-result" hidden>
+<h2>3. Výsledek</h2>
+<div id="error" role="alert"></div>
+<div id="report"></div>
+<button id="download" type="button" hidden>Stáhnout protokol (HTML)</button>
+</section>
 </main>
 <script type="module" src="src/app.js"></script>
 </body>

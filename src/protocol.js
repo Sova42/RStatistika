@@ -1,0 +1,54 @@
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = (v, d = 4) => (Number.isFinite(v) ? v.toLocaleString('cs-CZ', { maximumFractionDigits: d }) : '-');
+export const fmtP = p => (p < 0.0001 ? '< 0,0001' : num(p, 4));
+
+const STATUS = { pass: 'splněno', fail: 'porušeno', skipped: 'vynecháno', info: 'informativní' };
+
+export function renderReportBody(r) {
+  const h = [];
+  h.push(`<h2>Data a popis skupin</h2>`);
+  h.push('<table><tr><th>Skupina</th><th>n</th><th>chybí</th><th>průměr</th><th>SD</th><th>min</th><th>Q1</th><th>medián</th><th>Q3</th><th>max</th></tr>');
+  for (const g of r.groups) {
+    h.push(`<tr><td>${esc(g.name)}</td>${['n', 'missing', 'mean', 'sd', 'min', 'q1', 'median', 'q3', 'max'].map(k => `<td>${num(g[k])}</td>`).join('')}</tr>`);
+  }
+  h.push('</table>');
+  if (r.checks.length) {
+    h.push('<h2>Kontrola předpokladů</h2><ul>');
+    for (const c of r.checks) {
+      h.push(`<li><b>${esc(c.name)}</b> (${STATUS[c.status] || c.status}): ${esc(c.text)}`);
+      if (c.rows) h.push('<ul>' + c.rows.map(x => `<li>${esc(x.name)}: ${x.error ? esc(x.error) : `W = ${num(x.W)}, p = ${fmtP(x.p)}`}</li>`).join('') + '</ul>');
+      h.push('</li>');
+    }
+    h.push('</ul>');
+  }
+  if (r.warnings.length) h.push('<h2>Upozornění</h2><ul>' + r.warnings.map(w => `<li>${esc(w)}</li>`).join('') + '</ul>');
+  if (r.recommendation) {
+    h.push(`<h2>Zvolená metoda</h2><p><b>${esc(r.recommendation.method)}</b><br>${esc(r.recommendation.reason)}</p>`);
+  }
+  if (r.result) {
+    const x = r.result;
+    h.push('<h2>Výsledek</h2><ul>');
+    h.push(`<li>Metoda: ${esc(x.method)}</li>`);
+    if (x.statistic) h.push(`<li>Statistika: ${Object.entries(x.statistic).map(([k, v]) => `${esc(k)} = ${num(v)}`).join(', ')}</li>`);
+    h.push(`<li>p-hodnota (oboustranná): <b>${fmtP(x.p)}</b>${x.exact === true ? ` (přesná, ${x.permutations} permutací)` : x.exact === false ? ` (Monte Carlo, ${x.permutations} simulací)` : ''}</li>`);
+    if (x.pOneSided !== undefined) h.push(`<li>p-hodnota (jednostranná): ${fmtP(x.pOneSided)}</li>`);
+    if (x.effect) h.push(`<li>Velikost efektu: ${Object.entries(x.effect).map(([k, v]) => `${esc(k)} = ${num(v)}`).join(', ')}</li>`);
+    if (x.reference) h.push(`<li>Orientačně ${esc(x.reference.method)}: F(${x.reference.df1}; ${x.reference.df2}) = ${num(x.reference.F)}, p = ${fmtP(x.reference.p)}</li>`);
+    h.push('</ul>');
+    h.push(`<p>Na hladině významnosti α = ${num(r.alpha)} je rozdíl <b>${r.significant ? 'statisticky významný' : 'statisticky nevýznamný'}</b>.</p>`);
+  }
+  if (r.notes.length) h.push('<h2>Poznámky</h2><ul>' + r.notes.map(n => `<li>${esc(n)}</li>`).join('') + '</ul>');
+  return h.join('\n');
+}
+
+export function renderProtocol(r, meta = {}) {
+  const css = 'body{font-family:system-ui,sans-serif;max-width:50rem;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.25rem .5rem;text-align:right}td:first-child,th:first-child{text-align:left}';
+  return `<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8"><title>Protokol – RStatistika</title><style>${css}</style></head>
+<body>
+<h1>Protokol statistického zpracování</h1>
+<p>Soubor: ${esc(meta.fileName || '-')}<br>Datum: ${esc(meta.date || '-')}<br>Cíl analýzy: ${esc(r.goalLabel || '-')}<br>Hladina významnosti: α = ${num(r.alpha)}</p>
+${renderReportBody(r)}
+<hr><p><small>Vytvořeno aplikací RStatistika.</small></p>
+</body></html>`;
+}

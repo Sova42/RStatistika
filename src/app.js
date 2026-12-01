@@ -1,18 +1,68 @@
 import { parseCSV, toDataset } from './csv.js';
 import { summary } from './stats/descriptive.js';
+import { analyze } from './wizard.js';
+import { renderReportBody, renderProtocol } from './protocol.js';
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
+const $ = id => document.getElementById(id);
 const fmt = v => (Number.isFinite(v) ? v.toLocaleString('cs-CZ', { maximumFractionDigits: 4 }) : '-');
+let ds = null, fileName = '', lastReport = null;
 
-document.getElementById('file').addEventListener('change', async ev => {
+function fillSelect(sel, cols) {
+  sel.innerHTML = cols.map(c => `<option></option>`).join('');
+  [...sel.options].forEach((o, i) => { o.value = cols[i].name; o.textContent = cols[i].name; });
+}
+
+function updateVisibility() {
+  const g = $('goal').value;
+  $('row-value').hidden = g === 'describe';
+  $('row-group').hidden = !(g === 'two' || g === 'multi');
+  $('row-col2').hidden = g !== 'paired';
+}
+
+$('file').addEventListener('change', async ev => {
   const f = ev.target.files[0];
   if (!f) return;
-  const ds = toDataset(parseCSV(await f.text()));
-  const rows = ds.columns.filter(c => c.type === 'numeric').map(c => ({ name: c.name, ...summary(c.values) }));
+  fileName = f.name;
+  ds = toDataset(parseCSV(await f.text()));
+  const numeric = ds.columns.filter(c => c.type === 'numeric');
   const head = ['name', 'n', 'missing', 'mean', 'sd', 'min', 'q1', 'median', 'q3', 'max'];
-  document.getElementById('preview').textContent =
-    `Radku: ${ds.nRows}, sloupcu: ${ds.columns.length}\n\n` +
-    head.join('\t') + '\n' +
-    rows.map(r => head.map(h => (h === 'name' ? r.name : fmt(r[h]))).join('\t')).join('\n');
+  $('preview').textContent = `Řádků: ${ds.nRows}, sloupců: ${ds.columns.length}\n\n` + head.join('\t') + '\n' +
+    numeric.map(c => { const s = { name: c.name, ...summary(c.values) }; return head.map(h => (h === 'name' ? s.name : fmt(s[h]))).join('\t'); }).join('\n');
+  fillSelect($('value'), numeric);
+  fillSelect($('col2'), numeric);
+  fillSelect($('group'), ds.columns);
+  if (numeric.length > 1) $('col2').selectedIndex = 1;
+  $('step-setup').hidden = false;
+  $('step-result').hidden = true;
+  updateVisibility();
+});
+
+$('goal').addEventListener('change', updateVisibility);
+
+$('run').addEventListener('click', () => {
+  $('step-result').hidden = false;
+  $('error').textContent = '';
+  $('report').innerHTML = '';
+  $('download').hidden = true;
+  try {
+    lastReport = analyze(ds, {
+      goal: $('goal').value, valueCol: $('value').value, groupCol: $('group').value,
+      col2: $('col2').value, alpha: Number($('alpha').value) || 0.05,
+    });
+    $('report').innerHTML = renderReportBody(lastReport);
+    $('download').hidden = false;
+  } catch (e) {
+    $('error').textContent = e.message;
+  }
+});
+
+$('download').addEventListener('click', () => {
+  const html = renderProtocol(lastReport, { fileName, date: new Date().toLocaleString('cs-CZ') });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+  a.download = 'protokol.html';
+  a.click();
+  URL.revokeObjectURL(a.href);
 });
