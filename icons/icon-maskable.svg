@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>RStatistika</title>
+<rect width="512" height="512" fill="#1f6feb"/>
+<path d="M110 367.5 L116 364.4 L122 360.6 L128 356.3 L134 351.1 L140 345.3 L146 338.6 L152 331.0 L158 322.7 L164 313.5 L170 303.6 L176 293.0 L182 281.9 L188 270.4 L194 258.7 L200 247.0 L206 235.5 L212 224.5 L218 214.2 L224 204.9 L230 196.8 L236 190.1 L242 185.0 L248 181.7 L254 180.1 L260 180.4 L266 182.6 L272 186.6 L278 192.2 L284 199.4 L290 207.9 L296 217.6 L302 228.1 L308 239.3 L314 250.9 L320 262.6 L326 274.3 L332 285.6 L338 296.6 L344 307.0 L350 316.6 L356 325.5 L362 333.6 L368 340.9 L374 347.3 L380 352.9 L386 357.8 L392 362.0 L402 367.5" fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M100 396 H412" stroke="#ffffff" stroke-width="20" stroke-linecap="round"/>
+<path d="M256 196 V396" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 22" opacity="0.85"/>
+</svg>
