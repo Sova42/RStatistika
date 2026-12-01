@@ -4,7 +4,8 @@ Cross-platform (PWA) aplikace pro statistické zpracování CSV dat. Průvodce (
 
 **Živá verze:** https://sova42.github.io/RStatistika/
 
-Cíl projektu: vývoj aplikace pro statistické zpracování dat pro různé operační systémy. Metodika vychází z výukových materiálů MM_1.x (předmět Metody měření, UP Olomouc), zejména z částí o malých vzorcích (n < 10) a o ANOVA a jejích limitech.
+Cíl projektu: vývoj aplikace pro statistické zpracování dat pro různé operační systémy. 
+Metodika vychází z výukových materiálů (předmět Metody měření, UP Olomouc).
 
 ## Stav
 
