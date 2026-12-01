@@ -48,6 +48,7 @@ function fillColumnChoices(numeric) {
 function updateVisibility() {
   const g = $('goal').value;
   $('row-value').hidden = !['one', 'two', 'paired', 'multi', 'twoway'].includes(g);
+  $('lbl-value').textContent = g === 'paired' ? 'První měření' : g === 'twoway' ? 'Sloupec s hodnotami (měřená veličina)' : 'Sloupec s hodnotami';
   $('row-mu0').hidden = g !== 'one';
   $('row-group').hidden = !(g === 'two' || g === 'multi');
   $('row-col2').hidden = g !== 'paired';
