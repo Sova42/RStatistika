@@ -26,17 +26,31 @@
 <label>Cíl
 <select id="goal">
 <option value="describe">Popis dat</option>
+<option value="one">Jednovýběrový test (proti referenční hodnotě)</option>
 <option value="two">Porovnání dvou nezávislých skupin</option>
 <option value="paired">Párové srovnání (před/po)</option>
 <option value="multi">Porovnání tří a více skupin</option>
+<option value="repeated">Opakovaná měření (3 a více měření téhož subjektu)</option>
+<option value="twoway">Dvoufaktorové srovnání (dva faktory)</option>
 </select></label>
 <p id="goal-hint" class="hint"></p>
 <label id="row-value">Sloupec s hodnotami <select id="value"></select>
 <small class="hint">Číselné měření, které se porovnává (např. průměr zornice v mm).</small></label>
+<label id="row-mu0" hidden>Referenční hodnota μ0 <input id="mu0" type="text" inputmode="decimal" value="0">
+<small class="hint">Hodnota, se kterou se soubor porovnává (např. 0 dioptrií). Desetinnou čárku i tečku lze použít.</small></label>
 <label id="row-group">Sloupec se skupinami <select id="group"></select>
 <small class="hint">Značka skupiny u každého řádku (např. věková skupina).</small></label>
 <label id="row-col2">Druhé měření <select id="col2"></select>
 <small class="hint">Druhé měření téhož subjektu na stejném řádku. Sloupec „s hodnotami“ je první měření.</small></label>
+<fieldset id="row-cols" hidden>
+<legend>Sloupce s opakovanými měřeními</legend>
+<p class="hint">Zaškrtněte alespoň 3 číselné sloupce. Každý sloupec je jedno měření (např. čas 1, čas 2, čas 3), každý řádek jedna osoba. Osoby s chybějící hodnotou se vynechají.</p>
+<div id="cols-list"></div>
+</fieldset>
+<label id="row-fa" hidden>Faktor A <select id="fa"></select>
+<small class="hint">Sloupec se značkou první skupinové proměnné (např. věková skupina).</small></label>
+<label id="row-fb" hidden>Faktor B <select id="fb"></select>
+<small class="hint">Sloupec se značkou druhé skupinové proměnné (např. osvětlení). Potřebujete měření v každé kombinaci A × B, ideálně více než jedno.</small></label>
 <label>α <input id="alpha" type="number" min="0.001" max="0.2" step="0.001" value="0.05">
 <small class="hint">Hladina významnosti: nejvyšší p-hodnota, kterou ještě považujete za průkazný rozdíl. Běžně 0,05.</small></label>
 <p id="plan" class="plan" role="status" aria-live="polite"></p>

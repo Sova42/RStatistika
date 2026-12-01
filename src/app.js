@@ -11,13 +11,16 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 const $ = id => document.getElementById(id);
 const fmt = v => (Number.isFinite(v) ? v.toLocaleString('cs-CZ', { maximumFractionDigits: 4 }) : '-');
 let ds = null, fileName = '', lastReport = null, lastExtra = '', printFrame = null;
-let userMethod = null, othersOpen = false, suggestion = null;
+let userMethod = null, othersOpen = false, suggestion = null, colInputs = [];
 
 const GOAL_HINTS = {
   describe: 'Jen popíše data: počet, průměr, směrodatnou odchylku a kvartily. Nic netestuje.',
+  one: 'Porovná průměr (nebo medián) jednoho souboru s danou referenční hodnotou μ0, např. s normou nebo hodnotou z literatury. Stačí jeden číselný sloupec.',
   two: 'Porovná dva nezávislé soubory (např. mladí × starší). Data musí být v „dlouhém“ formátu: jeden sloupec s hodnotami a jeden se značkou skupiny (právě 2 různé značky).',
   paired: 'Porovná dvě měření téhož subjektu (např. ráno × večer). Každý řádek je jedna osoba, obě měření jsou ve dvou číselných sloupcích.',
   multi: 'Porovná tři a více nezávislých skupin. Jeden sloupec s hodnotami a jeden se značkou skupiny (alespoň 3 různé značky).',
+  repeated: 'Porovná tři a více měření téhož subjektu (např. čas 1, čas 2, čas 3). Každý řádek je jedna osoba, každé měření je samostatný číselný sloupec.',
+  twoway: 'Posuzuje vliv dvou faktorů (např. věková skupina a osvětlení) a jejich interakce na jedno číselné měření. Data v dlouhém formátu: sloupec s hodnotami a dva sloupce se značkami faktorů; měření musí být v každé kombinaci úrovní.',
 };
 
 function fillSelect(sel, cols) {
@@ -25,11 +28,32 @@ function fillSelect(sel, cols) {
   [...sel.options].forEach((o, i) => { o.value = cols[i].name; o.textContent = cols[i].name; });
 }
 
+function fillColumnChoices(numeric) {
+  const list = $('cols-list');
+  list.textContent = '';
+  colInputs = [];
+  numeric.forEach((c, i) => {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.value = c.name;
+    input.checked = i < 3;
+    input.addEventListener('change', () => { userMethod = null; refreshMethods(); });
+    label.append(input, ` ${c.name}`);
+    list.append(label);
+    colInputs.push(input);
+  });
+}
+
 function updateVisibility() {
   const g = $('goal').value;
-  $('row-value').hidden = g === 'describe';
+  $('row-value').hidden = !['one', 'two', 'paired', 'multi', 'twoway'].includes(g);
+  $('row-mu0').hidden = g !== 'one';
   $('row-group').hidden = !(g === 'two' || g === 'multi');
   $('row-col2').hidden = g !== 'paired';
+  $('row-cols').hidden = g !== 'repeated';
+  $('row-fa').hidden = g !== 'twoway';
+  $('row-fb').hidden = g !== 'twoway';
   $('goal-hint').textContent = GOAL_HINTS[g] || '';
 }
 
@@ -37,6 +61,8 @@ function designFromForm() {
   return {
     goal: $('goal').value, valueCol: $('value').value, groupCol: $('group').value,
     col2: $('col2').value, alpha: Number($('alpha').value) || 0.05,
+    mu0: $('mu0').value, cols: colInputs.filter(i => i.checked).map(i => i.value),
+    factorA: $('fa').value, factorB: $('fb').value,
   };
 }
 
@@ -54,7 +80,7 @@ function setPlan(text, isError = false) {
 }
 
 function updatePlan() {
-  if (!suggestion) return;
+  if (!suggestion || !suggestion.options.length) return;
   const rec = suggestion.options.find(o => o.recommended);
   const chosen = suggestion.options.find(o => o.id === userMethod) || rec;
   let text = chosen === rec
@@ -125,6 +151,9 @@ function setOthers(open) {
 function resultHint(r) {
   if (!r.result) return 'Tabulka ukazuje popisné statistiky. Chcete-li porovnávat skupiny, vraťte se do kroku 2 a zvolte jiný cíl analýzy.';
   const p = r.result.p;
+  if (!Number.isFinite(p)) {
+    return 'Výsledek je rozepsán v tabulce ANOVA: u faktoru A, faktoru B a jejich interakce porovnejte p-hodnotu s α. Je-li interakce významná, hlavní efekty interpretujte opatrně, protože vliv jednoho faktoru závisí na druhém. Přečtěte si také „Kontrolu předpokladů“ a „Upozornění“.';
+  }
   const parts = [`p = ${fmtP(p)} ${r.significant ? 'je menší než' : 'není menší než'} zvolené α = ${fmt(r.alpha)}.`];
   parts.push(r.significant
     ? 'Data jsou v rozporu s hypotézou, že rozdíl neexistuje. Neříká to nic o tom, zda je rozdíl prakticky významný: posuďte velikost efektu a grafy.'
@@ -151,7 +180,11 @@ $('file').addEventListener('change', async ev => {
   fillSelect($('value'), numeric);
   fillSelect($('col2'), numeric);
   fillSelect($('group'), ds.columns);
+  fillSelect($('fa'), ds.columns);
+  fillSelect($('fb'), ds.columns);
+  fillColumnChoices(numeric);
   if (numeric.length > 1) $('col2').selectedIndex = 1;
+  if (ds.columns.length > 1) $('fb').selectedIndex = 1;
   $('step-setup').hidden = false;
   $('step-result').hidden = true;
   userMethod = null;
@@ -162,7 +195,7 @@ $('file').addEventListener('change', async ev => {
   refreshMethods();
 });
 
-for (const id of ['goal', 'value', 'group', 'col2']) {
+for (const id of ['goal', 'value', 'group', 'col2', 'fa', 'fb']) {
   $(id).addEventListener('change', () => {
     if (id === 'goal') updateVisibility();
     userMethod = null;
@@ -170,6 +203,7 @@ for (const id of ['goal', 'value', 'group', 'col2']) {
   });
 }
 $('alpha').addEventListener('input', refreshMethods);
+$('mu0').addEventListener('input', () => { userMethod = null; refreshMethods(); });
 $('others').addEventListener('click', () => setOthers(!othersOpen));
 
 $('run').addEventListener('click', () => {
