@@ -87,8 +87,9 @@ const fmtP = p => (p < 0.0001 ? '< 0,0001' : num(p, 4));
 export function renderPostHoc(report) {
   const ph = report && report.postHoc;
   if (!ph) return '';
-  const rows = ph.rows.map(r => `<tr><td>${esc(r.a)} vs. ${esc(r.b)}</td><td>${num(r.diff)}</td><td>[${num(r.lo)}; ${num(r.hi)}]</td><td>${fmtP(r.p)}</td><td>${r.p < ph.alpha ? 'ano' : 'ne'}</td></tr>`).join('');
+  const hasCI = ph.rows.every(r => Number.isFinite(r.lo) && Number.isFinite(r.hi));
+  const rows = ph.rows.map(r => `<tr><td>${esc(r.a)} vs. ${esc(r.b)}</td><td>${num(r.diff)}</td>${hasCI ? `<td>[${num(r.lo)}; ${num(r.hi)}]</td>` : ''}<td>${fmtP(r.p)}</td><td>${r.p < ph.alpha ? 'ano' : 'ne'}</td></tr>`).join('');
   return `<h2>Post-hoc srovnání (${esc(ph.method)})</h2>
 <p><small>${esc(ph.reason)}</small></p>
-<table><tr><th>Dvojice</th><th>rozdíl průměrů</th><th>${num((1 - ph.alpha) * 100, 1)} % CI</th><th>p (upravené)</th><th>významné</th></tr>${rows}</table>`;
+<table><tr><th>Dvojice</th><th>${esc(ph.diffLabel || 'rozdíl průměrů')}</th>${hasCI ? `<th>${num((1 - ph.alpha) * 100, 1)} % CI</th>` : ''}<th>${esc(ph.pLabel || 'p (upravené)')}</th><th>významné</th></tr>${rows}</table>`;
 }

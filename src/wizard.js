@@ -5,6 +5,7 @@ import { permutationTest } from './stats/smallsample.js';
 import { signFlipTest, permutationF } from './stats/exact.js';
 import { dixonQ } from './stats/outliers.js';
 import { tukeyHSD, gamesHowell, welchAnova } from './stats/posthoc.js';
+import { dunnTest } from './stats/dunn.js';
 
 export const GOALS = {
   describe: 'Popis dat',
@@ -169,7 +170,7 @@ export function analyze(ds, design) {
         ? { ...gamesHowell(samples, alpha), reason: 'Nestejná n nebo rozptyly: Games-Howellův test udrží chybu I. druhu (MM_1.10). Předpokládá přibližnou normalitu.' }
         : { ...tukeyHSD(samples, alpha), reason: 'Vyvážené skupiny a shodné rozptyly: Tukey HSD (MM_1.10). Předpokládá přibližnou normalitu, při n < 10 ji nelze ověřit.' };
     } else {
-      report.notes.push('Post-hoc srovnání po Kruskal-Wallisově testu (Dunnův test) zatím není implementováno.');
+      report.postHoc = { ...dunnTest(samples, alpha), reason: 'Po Kruskal-Wallisově testu: Dunnův test na průměrných pořadích s Holmovou korekcí vícenásobného srovnání. Porovnává rozdělení, ne přímo průměry.' };
     }
   }
   return finish(report, small);
