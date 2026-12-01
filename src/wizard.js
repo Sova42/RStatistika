@@ -1,22 +1,27 @@
-import { summary, mean, sd } from './stats/descriptive.js';
+import { summary, mean, sd, median } from './stats/descriptive.js';
 import { welchT, pairedT, mannWhitney, oneWayAnova } from './stats/tests.js';
 import { shapiroWilk, levene, kruskalWallis } from './stats/assumptions.js';
 import { permutationTest } from './stats/smallsample.js';
 import { signFlipTest, permutationF } from './stats/exact.js';
 import { dixonQ } from './stats/outliers.js';
 import { tukeyHSD, gamesHowell, welchAnova } from './stats/posthoc.js';
-import { dunnTest } from './stats/dunn.js';
+import { dunnTest, holm } from './stats/dunn.js';
 import { studentT, brownForsytheAnova, wilcoxonSignedRank } from './stats/variants.js';
+import { oneSampleT, rmAnova, rmResiduals, friedmanTest, permutationRM, twoWayAnova } from './stats/models.js';
 import { assessMethods, methodIds } from './methods.js';
 
 export const GOALS = {
   describe: 'Popis dat',
+  one: 'Jednovýběrový test (proti referenční hodnotě)',
   two: 'Porovnání dvou nezávislých skupin',
   paired: 'Párové srovnání (před/po)',
   multi: 'Porovnání tří a více skupin',
+  repeated: 'Opakovaná měření (3 a více měření téhož subjektu)',
+  twoway: 'Dvoufaktorové srovnání (dva faktory)',
 };
 
 const SMALL_N = 10;
+const fp = p => (p < 0.0001 ? '< 0,0001' : p.toLocaleString('cs-CZ', { maximumFractionDigits: 4 }));
 
 function column(ds, name) {
   const c = ds.columns.find(x => x.name === name);
@@ -52,6 +57,55 @@ function loadGroups(ds, design) {
   if (design.goal === 'multi' && k < 3) throw new Error(`Pro srovnání více skupin jsou potřeba alespoň 3 úrovně (nalezeno ${k}).`);
   if (samples.some(s => s.values.length < 2)) throw new Error('Každá skupina musí mít alespoň 2 měření.');
   return samples;
+}
+
+function loadOne(ds, design) {
+  const col = column(ds, design.valueCol);
+  if (col.type !== 'numeric') throw new Error(`Sloupec "${design.valueCol}" musí být číselný.`);
+  const raw = design.mu0;
+  const mu0 = typeof raw === 'string' ? Number(raw.trim().replace(',', '.')) : Number(raw);
+  if (raw === undefined || raw === null || raw === '' || !Number.isFinite(mu0)) throw new Error('Zadejte referenční hodnotu μ0 jako číslo.');
+  const xs = col.values.filter(Number.isFinite);
+  if (xs.length < 2) throw new Error('Pro jednovýběrový test jsou potřeba alespoň 2 hodnoty.');
+  return { col, xs, mu0, diffs: xs.map(v => v - mu0) };
+}
+
+function loadRepeated(ds, design) {
+  const names = Array.isArray(design.cols) ? design.cols : [];
+  if (new Set(names).size !== names.length) throw new Error('Každý sloupec s měřením vyberte jen jednou.');
+  if (names.length < 3) throw new Error('Pro opakovaná měření vyberte alespoň 3 sloupce (u dvou měření použijte párové srovnání).');
+  const cols = names.map(n => column(ds, n));
+  if (cols.some(c => c.type !== 'numeric')) throw new Error('Všechny sloupce s opakovanými měřeními musí být číselné.');
+  const rows = [];
+  for (let i = 0; i < cols[0].values.length; i++) {
+    const r = cols.map(c => c.values[i]);
+    if (r.every(Number.isFinite)) rows.push(r);
+  }
+  if (rows.length < 3) throw new Error('Pro opakovaná měření jsou potřeba alespoň 3 osoby s úplnými daty ve všech vybraných sloupcích.');
+  return { names, rows };
+}
+
+function loadTwoWay(ds, design) {
+  const v = column(ds, design.valueCol), fa = column(ds, design.factorA), fb = column(ds, design.factorB);
+  if (v.type !== 'numeric') throw new Error(`Sloupec "${design.valueCol}" musí být číselný.`);
+  if (new Set([design.valueCol, design.factorA, design.factorB]).size < 3) throw new Error('Hodnoty, faktor A a faktor B musí být tři různé sloupce.');
+  const y = [], a = [], b = [];
+  v.values.forEach((val, i) => {
+    const ka = String(fa.values[i] ?? '').trim(), kb = String(fb.values[i] ?? '').trim();
+    if (!Number.isFinite(val) || ka === '' || kb === '') return;
+    y.push(val); a.push(ka); b.push(kb);
+  });
+  const la = [...new Set(a)], lb = [...new Set(b)];
+  if (la.length < 2 || lb.length < 2) throw new Error('Každý faktor musí mít alespoň 2 úrovně.');
+  const seen = new Set(a.map((x, i) => `${x}\u0000${b[i]}`));
+  for (const x of la) for (const z of lb) {
+    if (!seen.has(`${x}\u0000${z}`)) throw new Error(`Chybí měření pro kombinaci "${x}" × "${z}": dvoufaktorová ANOVA vyžaduje měření v každé kombinaci úrovní.`);
+  }
+  const counts = new Map();
+  a.forEach((x, i) => { const k = `${x}\u0000${b[i]}`; counts.set(k, (counts.get(k) || 0) + 1); });
+  const minCell = Math.min(...counts.values());
+  if (y.length <= la.length + lb.length - 1) throw new Error('Nedostatek měření pro odhad dvoufaktorového modelu.');
+  return { y, a, b, la, lb, minCell, replicated: minCell >= 2 };
 }
 
 function checkOutliers(samples, report) {
@@ -113,13 +167,40 @@ function annotateChoice(report, assess, method) {
   }
 }
 
+function residualSample(values) {
+  return [{ name: 'rezidua', values }];
+}
+
 export function suggestMethods(ds, design) {
   const alpha = design.alpha ?? 0.05;
+  if (design.goal === 'one') {
+    const { xs, diffs } = loadOne(ds, design);
+    const small = xs.length < SMALL_N;
+    const normal = small ? null : normalFrom(shapiroRows([{ name: 'hodnoty', values: xs }]), alpha);
+    return assessMethods('one', { small, normal, alpha, nonZero: diffs.filter(d => d !== 0).length });
+  }
   if (design.goal === 'paired') {
     const { diffs } = loadPairs(ds, design);
     const small = diffs.length < SMALL_N;
     const normal = small ? null : normalFrom(shapiroRows([{ name: 'rozdíly', values: diffs }]), alpha);
     return assessMethods('paired', { small, normal, alpha, nonZero: diffs.filter(d => d !== 0).length });
+  }
+  if (design.goal === 'repeated') {
+    const { rows } = loadRepeated(ds, design);
+    const small = rows.length < SMALL_N;
+    const normal = small ? null : normalFrom(shapiroRows(residualSample(rmResiduals(rows))), alpha);
+    return assessMethods('repeated', { small, normal, alpha });
+  }
+  if (design.goal === 'twoway') {
+    const m = loadTwoWay(ds, design);
+    const small = m.y.length < SMALL_N;
+    let normal = null;
+    if (!small && m.replicated) {
+      normal = normalFrom(shapiroRows(residualSample(twoWayAnova(m.y, m.a, m.b).residuals)), alpha);
+    } else if (!small) {
+      normal = normalFrom(shapiroRows(residualSample(twoWayAnova(m.y, m.a, m.b, { interaction: false }).residuals)), alpha);
+    }
+    return assessMethods('twoway', { small, normal, alpha, replicated: m.replicated });
   }
   if (design.goal === 'two' || design.goal === 'multi') {
     const samples = loadGroups(ds, design);
@@ -132,6 +213,50 @@ export function suggestMethods(ds, design) {
   return { auto: null, options: [] };
 }
 
+function diffBased(report, method, diffs, small, labels) {
+  const n = diffs.length;
+  const effect = { meanDiff: mean(diffs), dz: sd(diffs) > 0 ? mean(diffs) / sd(diffs) : NaN };
+  if (method === labels.permId) {
+    const r = signFlipTest(diffs);
+    report.recommendation = { method: labels.perm, reason: small ? 'Malý počet hodnot (n < 10): exaktní test bez předpokladu normality (MM_1.9).' : 'Normalita zamítnuta: neparametrická alternativa t-testu.' };
+    report.result = { method: labels.perm, p: r.pTwoSided, pOneSided: r.pOneSided, exact: r.exact, permutations: r.permutations, n, nonZero: r.nonZero, effect };
+    if (r.nonZero < 6) report.warnings.push(`Nenulových hodnot je ${r.nonZero}: při méně než 6 nelze oboustranně dosáhnout p < 0,05 ani u exaktního testu (nejnižší možné p = ${(2 / 2 ** r.nonZero).toFixed(4)}).`);
+  } else if (method === labels.wilId) {
+    const r = wilcoxonSignedRank(diffs);
+    report.recommendation = { method: labels.wil, reason: 'Neparametrický test založený na pořadí absolutních odchylek; předpokládá souěmerné rozdělení.' };
+    report.result = {
+      method: r.exact ? `${labels.wil} (přesný)` : `${labels.wil} (asymptotický)`,
+      statistic: { T: r.T, n: r.n }, p: r.p, n, effect,
+      ...(r.exact ? { exact: true, permutations: 2 ** r.n } : {}),
+    };
+    if (r.n < 6) report.warnings.push(`Nenulových odchylek je ${r.n}: při méně než 6 nelze oboustranně dosáhnout p < 0,05.`);
+  } else {
+    const r = labels.t(diffs);
+    report.recommendation = { method: labels.tName, reason: 'Normalita nebyla zamítnuta, n ≥ 10.' };
+    report.result = { method: labels.tName, statistic: { t: r.t, df: r.df }, p: r.p, n, effect };
+  }
+}
+
+function rmPostHoc(names, rows, method, alpha) {
+  const k = names.length, list = [];
+  for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) {
+    const d = rows.map(r => r[i] - r[j]);
+    let p, diff;
+    if (method === 'friedman') { p = wilcoxonSignedRank(d).p; diff = median(d); }
+    else if (method === 'permRM') { p = signFlipTest(d).pTwoSided; diff = mean(d); }
+    else { p = pairedT(rows.map(r => r[i]), rows.map(r => r[j])).p; diff = mean(d); }
+    list.push({ a: names[i], b: names[j], diff, pRaw: Number.isFinite(p) ? p : 1 });
+  }
+  const adj = holm(list.map(x => x.pRaw));
+  list.forEach((x, i) => { x.p = adj[i]; });
+  const byRank = method === 'friedman';
+  const name = byRank ? 'Párové Wilcoxonovy testy (Holmova korekce)' : method === 'permRM' ? 'Párové permutační testy (Holmova korekce)' : 'Párové t-testy (Holmova korekce)';
+  return {
+    method: name, rows: list, alpha, diffLabel: byRank ? 'medián rozdílů' : 'průměr rozdílů', pLabel: 'p (Holm)',
+    reason: 'Po významném celkovém testu se porovnávají všechny dvojice měření téhož souboru, p-hodnoty jsou upraveny Holmovou korekcí vícenásobného srovnání. Dvojice A vs. B: rozdíl = A − B.',
+  };
+}
+
 export function analyze(ds, design) {
   const alpha = design.alpha ?? 0.05;
   const report = { goal: design.goal, goalLabel: GOALS[design.goal], alpha, groups: [], checks: [], warnings: [], notes: [], recommendation: null, result: null };
@@ -142,6 +267,25 @@ export function analyze(ds, design) {
     return report;
   }
 
+  if (design.goal === 'one') {
+    const { col, xs, mu0, diffs } = loadOne(ds, design);
+    const n = xs.length, small = n < SMALL_N;
+    report.groups = groupsTable([{ name: col.name, values: xs }]);
+    report.notes.push(`Testuje se, zda se soubor "${col.name}" liší od referenční hodnoty μ0 = ${mu0.toLocaleString('cs-CZ')}.`);
+    checkOutliers([{ name: col.name, values: xs }], report);
+    const normal = checkNormality([{ name: col.name, values: xs }], small, alpha, report);
+    const assess = assessMethods('one', { small, normal, alpha, nonZero: diffs.filter(d => d !== 0).length });
+    const method = pickMethod(design, 'one', assess);
+    diffBased(report, method, diffs, small, {
+      permId: 'perm1', perm: 'Jednovýběrový permutační test (změny znaménka)',
+      wilId: 'wilcoxon1', wil: 'Jednovýběrový Wilcoxonův test',
+      tName: 'Jednovýběrový t-test', t: () => oneSampleT(xs, mu0),
+    });
+    annotateChoice(report, assess, method);
+    report.notes.push('Při n < 10 zobrazte všechna měření (bodový graf) a uveďte medián, rozpětí a přesnou p-hodnotu.');
+    return finish(report, small);
+  }
+
   if (design.goal === 'paired') {
     const { a, b, xs, ys, diffs } = loadPairs(ds, design);
     const n = diffs.length, small = n < SMALL_N;
@@ -150,32 +294,90 @@ export function analyze(ds, design) {
     const normal = checkNormality([{ name: 'rozdíly', values: diffs }], small, alpha, report);
     const assess = assessMethods('paired', { small, normal, alpha, nonZero: diffs.filter(d => d !== 0).length });
     const method = pickMethod(design, 'paired', assess);
-    const effect = { meanDiff: mean(diffs), dz: sd(diffs) > 0 ? mean(diffs) / sd(diffs) : NaN };
-    if (method === 'permpaired') {
-      const r = signFlipTest(diffs);
-      report.recommendation = {
-        method: 'Párový permutační test (náhodné změny znaménka rozdílů)',
-        reason: small ? 'Malý počet párů (n < 10): exaktní test bez předpokladu normality (MM_1.9).' : 'Normalita rozdílů zamítnuta: neparametrická alternativa párového t-testu.',
-      };
-      report.result = { method: report.recommendation.method, p: r.pTwoSided, pOneSided: r.pOneSided, exact: r.exact, permutations: r.permutations, n, nonZero: r.nonZero, effect };
-      if (r.nonZero < 6) report.warnings.push(`Nenulových párů je ${r.nonZero}: při méně než 6 nelze oboustranně dosáhnout p < 0,05 ani u exaktního testu (nejnižší možné p = ${(2 / 2 ** r.nonZero).toFixed(4)}).`);
-    } else if (method === 'wilcoxon') {
-      const r = wilcoxonSignedRank(diffs);
-      report.recommendation = { method: 'Wilcoxonův znaménkový test', reason: 'Neparametrický test založený na pořadí absolutních rozdílů; předpokládá souěmerné rozdělení rozdílů.' };
-      report.result = {
-        method: r.exact ? 'Wilcoxonův znaménkový test (přesný)' : 'Wilcoxonův znaménkový test (asymptotický)',
-        statistic: { T: r.T, n: r.n }, p: r.p, n, effect,
-        ...(r.exact ? { exact: true, permutations: 2 ** r.n } : {}),
-      };
-      if (r.n < 6) report.warnings.push(`Nenulových rozdílů je ${r.n}: při méně než 6 nelze oboustranně dosáhnout p < 0,05.`);
-    } else {
-      const r = pairedT(xs, ys);
-      report.recommendation = { method: 'Párový t-test', reason: 'Normalita rozdílů nebyla zamítnuta, n ≥ 10.' };
-      report.result = { method: 'Párový t-test', statistic: { t: r.t, df: r.df }, p: r.p, n, effect };
-    }
+    diffBased(report, method, diffs, small, {
+      permId: 'permpaired', perm: 'Párový permutační test (náhodné změny znaménka rozdílů)',
+      wilId: 'wilcoxon', wil: 'Wilcoxonův znaménkový test',
+      tName: 'Párový t-test', t: () => pairedT(xs, ys),
+    });
     annotateChoice(report, assess, method);
     report.notes.push('Při n < 10 zobrazte všechna měření (bodový graf) a uveďte medián, rozpětí a přesnou p-hodnotu.');
     return finish(report, small);
+  }
+
+  if (design.goal === 'repeated') {
+    const { names, rows } = loadRepeated(ds, design);
+    const n = rows.length, k = names.length, small = n < SMALL_N;
+    report.groups = groupsTable(names.map((nm, j) => ({ name: nm, values: rows.map(r => r[j]) })));
+    checkOutliers(names.map((nm, j) => ({ name: nm, values: rows.map(r => r[j]) })), report);
+    const normal = checkNormality(residualSample(rmResiduals(rows)), small, alpha, report, 'Test normality (rezidua)');
+    const rm = rmAnova(rows);
+    report.checks.push({ name: 'Sféricita (Greenhouse-Geisser ε)', status: 'info', text: `ε = ${rm.epsilon.toFixed(3)} (1 = sféricita splněna; čím nižší hodnota, tím víc se snižují stupně volnosti v korigovaném testu).` });
+    const assess = assessMethods('repeated', { small, normal, alpha });
+    const method = pickMethod(design, 'repeated', assess);
+    const effect = { eta2p: rm.eta2p };
+    if (method === 'permRM') {
+      const r = permutationRM(rows);
+      report.recommendation = { method: 'ANOVA - opakovaná měření (permutační)', reason: 'Malý počet osob (n < 10): přesná p-hodnota z přeskupení hodnot uvnitř každé osoby, bez předpokladu normality a sféricity.' };
+      report.result = { method: 'Permutační test pro opakovaná měření', p: r.p, exact: r.exact, permutations: r.permutations, n, effect, reference: { method: 'RM-ANOVA bez korekce', F: rm.F, df1: rm.df1, df2: rm.df2, p: rm.p } };
+    } else if (method === 'friedman') {
+      const r = friedmanTest(rows);
+      report.recommendation = { method: 'Friedmanův test', reason: 'Normalita reziduí zamítnuta: neparametrická alternativa RM-ANOVA.' };
+      report.result = { method: 'Friedmanův test (χ² aproximace)', statistic: { chi2: r.chi2, df: r.df }, p: r.p, n, effect: { kendallW: r.kendallW } };
+    } else {
+      report.recommendation = { method: 'ANOVA - opakovaná měření (Greenhouse-Geisser)', reason: 'Normalita reziduí nebyla zamítnuta, n ≥ 10; korekce Greenhouse-Geisser chrání před porušením sféricity.' };
+      report.result = { method: 'ANOVA pro opakovaná měření (Greenhouse-Geisser)', statistic: { F: rm.F, df1: rm.df1GG, df2: rm.df2GG, epsilon: rm.epsilon }, p: rm.pGG, n, effect, reference: { method: 'RM-ANOVA bez korekce sféricity', F: rm.F, df1: rm.df1, df2: rm.df2, p: rm.p } };
+    }
+    annotateChoice(report, assess, method);
+    if (report.result.p < alpha) report.postHoc = rmPostHoc(names, rows, method, alpha);
+    report.notes.push(`Opakovaná měření: ${n} osob × ${k} měření. Řádek v datech musí odpovídat jedné osobě; osoby s chybějící hodnotou jsou vynechány.`);
+    return finish(report, small);
+  }
+
+  if (design.goal === 'twoway') {
+    const m = loadTwoWay(ds, design);
+    const N = m.y.length, small = N < SMALL_N;
+    const cells = new Map();
+    m.y.forEach((v, i) => { const key = `${m.a[i]} / ${m.b[i]}`; if (!cells.has(key)) cells.set(key, []); cells.get(key).push(v); });
+    const cellSamples = [...cells].map(([name, values]) => ({ name, values }));
+    report.groups = groupsTable(cellSamples);
+    const full = m.replicated ? twoWayAnova(m.y, m.a, m.b) : null;
+    const resid = (full || twoWayAnova(m.y, m.a, m.b, { interaction: false })).residuals;
+    const normal = checkNormality(residualSample(resid), small, alpha, report, 'Test normality (rezidua)');
+    if (m.replicated && cellSamples.every(s => s.values.length >= 2)) report.checks.push(leveneCheck(levene(cellSamples.map(s => s.values)), small, alpha));
+    const assess = assessMethods('twoway', { small, normal, alpha, replicated: m.replicated });
+    const method = pickMethod(design, 'twoway', assess);
+    const withInter = method === 'anova2';
+    if (withInter && !m.replicated) throw new Error('Interakci nelze odhadnout: v některých kombinacích faktorů je jen 1 měření. Zvolte model bez interakce.');
+    const model = withInter ? full : twoWayAnova(m.y, m.a, m.b, { interaction: false });
+    const nameOf = { A: design.factorA, B: design.factorB, AB: `${design.factorA} × ${design.factorB}` };
+    report.recommendation = withInter
+      ? { method: 'ANOVA - dvoufaktorová (s interakcí)', reason: 'Dva faktory a jejich interakce, součty čtverců typu III (kódování součtem nula).' }
+      : { method: 'ANOVA - dvoufaktorová (bez interakce)', reason: 'Dva faktory bez interakce (v datech chybí opakování v buňkách nebo byl model zvolen uživatelem).' };
+    report.result = { method: report.recommendation.method, n: N };
+    report.tables = [
+      {
+        title: 'Tabulka ANOVA',
+        head: ['Zdroj variability', 'SS', 'df', 'MS', 'F', 'p', 'parciální η²'],
+        rows: [
+          ...model.rows.map(r => [nameOf[r.term], r.ss, r.df, r.ms, r.F, fp(r.p), r.eta2p]),
+          ['Rezidua', model.error.ss, model.error.df, model.error.ms, '', '', ''],
+        ],
+      },
+      {
+        title: 'Průměry v kombinacích faktorů',
+        head: [`${design.factorA}`, `${design.factorB}`, 'n', 'průměr', 'SD'],
+        rows: model.cells.map(c => [c.a, c.b, c.n, c.mean, c.sd]),
+      },
+    ];
+    const sig = model.rows.map(r => ({ name: nameOf[r.term], term: r.term, significant: r.p < alpha }));
+    report.summary = `Na hladině významnosti α = ${alpha.toLocaleString('cs-CZ')}: ` + sig.map(s => `${s.name} – ${s.significant ? 'statisticky významný' : 'statisticky nevýznamný'}`).join('; ') + '.';
+    if (!model.balanced) report.warnings.push('Buňky nemají stejný počet měření: použity součty čtverců typu III (kódování součtem nula). Výsledky nevyváženého návrhu interpretujte opatrně.');
+    if (sig.find(s => s.term === 'AB' && s.significant)) report.notes.push('Interakce je významná: vliv jednoho faktoru závisí na úrovni druhého, proto hlavní efekty interpretujte jen opatrně a sledujte průměry v kombinacích.');
+    report.notes.push('Párové srovnání jednotlivých úrovní faktorů tato analýza neprovádí; vizuálně posuďte průměry a grafy.');
+    annotateChoice(report, assess, method);
+    report.significant = sig.some(s => s.significant);
+    if (small) report.notes.push('Při n < 10 neuvádějte jen hranici 0,05: uveďte velikost efektu a surová data (MM_1.9).');
+    return report;
   }
 
   const samples = loadGroups(ds, design);
@@ -228,18 +430,18 @@ export function analyze(ds, design) {
   const parametric = method !== 'kruskal';
   if (method === 'permF') {
     const r = permutationF(vals);
-    report.recommendation = { method: 'Permutační F-test', reason: 'Malé n a nejistá normalita: přesná p-hodnota bez předpokladu tvaru rozdělení (MM_1.10).' };
+    report.recommendation = { method: 'ANOVA - permutační F-test', reason: 'Malé n a nejistá normalita: přesná p-hodnota bez předpokladu tvaru rozdělení (MM_1.10).' };
     report.result = { method: 'Permutační F-test', p: r.p, exact: r.exact, permutations: r.permutations, effect, reference: { method: 'Klasická ANOVA (orientačně)', F: an.F, df1: an.df1, df2: an.df2, p: an.p } };
   } else if (method === 'anova') {
-    report.recommendation = { method: 'Jednofaktorová ANOVA', reason: 'Normalita i shoda rozptylů nebyly zamítnuty, n ≥ 10.' };
+    report.recommendation = { method: 'ANOVA - klasická (Fisher)', reason: 'Normalita i shoda rozptylů nebyly zamítnuty, n ≥ 10.' };
     report.result = { method: 'Jednofaktorová ANOVA', statistic: { F: an.F, df1: an.df1, df2: an.df2 }, p: an.p, effect };
   } else if (method === 'welchanova') {
     const r = welchAnova(samples);
-    report.recommendation = { method: 'Welchova ANOVA', reason: 'Normalita nebyla zamítnuta, ale rozptyly se liší (Levene): Welchova ANOVA udrží chybu I. druhu i při nestejných rozptylech (MM_1.10).' };
+    report.recommendation = { method: 'ANOVA - Welch', reason: 'Normalita nebyla zamítnuta, ale rozptyly se liší (Levene): Welchova ANOVA udrží chybu I. druhu i při nestejných rozptylech (MM_1.10).' };
     report.result = { method: 'Welchova ANOVA', statistic: { F: r.F, df1: r.df1, df2: r.df2 }, p: r.p, effect };
   } else if (method === 'bfanova') {
     const r = brownForsytheAnova(vals);
-    report.recommendation = { method: 'Brown-Forsytheova ANOVA', reason: 'Robustní varianta ANOVA pro nestejné rozptyly.' };
+    report.recommendation = { method: 'ANOVA - Brown-Forsythe', reason: 'Robustní varianta ANOVA pro nestejné rozptyly.' };
     report.result = { method: 'Brown-Forsytheova ANOVA', statistic: { F: r.F, df1: r.df1, df2: r.df2 }, p: r.p, effect };
   } else {
     const r = kruskalWallis(vals);
@@ -262,7 +464,7 @@ export function analyze(ds, design) {
 }
 
 function finish(report, small) {
-  if (small) report.notes.push('Při n < 10 neuvádějte jen hranici 0,05: uveďte velikost efektu a surová data (MM_1.9).');
+  if (small) report.notes.push('Při n < 10 neuvádějte jen hranici 0,05: uveďte velikost efektu a surová data (MM_1.10).');
   report.significant = report.result ? report.result.p < report.alpha : null;
   return report;
 }
