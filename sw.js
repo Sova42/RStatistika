@@ -1,5 +1,6 @@
-const CACHE = 'rstatistika-v4';
-const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'src/app.js', 'src/csv.js', 'src/wizard.js', 'src/protocol.js', 'src/styles.css',
+const CACHE = 'rstatistika-v5';
+const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'src/app.js', 'src/csv.js', 'src/wizard.js', 'src/protocol.js',
+  'src/charts.js', 'src/samples.js', 'src/styles.css',
   'src/stats/descriptive.js', 'src/stats/distributions.js', 'src/stats/tests.js', 'src/stats/extra.js',
   'src/stats/assumptions.js', 'src/stats/smallsample.js', 'src/stats/exact.js', 'src/stats/outliers.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))));

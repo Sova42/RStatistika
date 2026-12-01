@@ -7,5 +7,7 @@ pre { background: #f6f8fa; padding: .5rem; overflow: auto; }
 table { border-collapse: collapse; display: block; overflow-x: auto; }
 td, th { border: 1px solid #ccc; padding: .25rem .5rem; text-align: right; }
 td:first-child, th:first-child { text-align: left; }
+figure { margin: 1rem 0; }
+svg { max-width: 100%; height: auto; }
 #error { color: #b00020; }
 button { padding: .5rem 1rem; margin-top: .5rem; }

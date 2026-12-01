@@ -2,12 +2,14 @@ import { parseCSV, toDataset } from './csv.js';
 import { summary } from './stats/descriptive.js';
 import { analyze } from './wizard.js';
 import { renderReportBody, renderProtocol } from './protocol.js';
+import { extractSamples } from './samples.js';
+import { renderCharts } from './charts.js';
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
 const $ = id => document.getElementById(id);
 const fmt = v => (Number.isFinite(v) ? v.toLocaleString('cs-CZ', { maximumFractionDigits: 4 }) : '-');
-let ds = null, fileName = '', lastReport = null;
+let ds = null, fileName = '', lastReport = null, lastCharts = '';
 
 function fillSelect(sel, cols) {
   sel.innerHTML = cols.map(c => `<option></option>`).join('');
@@ -47,11 +49,13 @@ $('run').addEventListener('click', () => {
   $('report').innerHTML = '';
   $('download').hidden = true;
   try {
-    lastReport = analyze(ds, {
+    const design = {
       goal: $('goal').value, valueCol: $('value').value, groupCol: $('group').value,
       col2: $('col2').value, alpha: Number($('alpha').value) || 0.05,
-    });
-    $('report').innerHTML = renderReportBody(lastReport);
+    };
+    lastReport = analyze(ds, design);
+    lastCharts = renderCharts(extractSamples(ds, design));
+    $('report').innerHTML = renderReportBody(lastReport) + lastCharts;
     $('download').hidden = false;
   } catch (e) {
     $('error').textContent = e.message;
@@ -59,7 +63,8 @@ $('run').addEventListener('click', () => {
 });
 
 $('download').addEventListener('click', () => {
-  const html = renderProtocol(lastReport, { fileName, date: new Date().toLocaleString('cs-CZ') });
+  const html = renderProtocol(lastReport, { fileName, date: new Date().toLocaleString('cs-CZ') })
+    .replace('<hr>', lastCharts + '<hr>');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
   a.download = 'protokol.html';
