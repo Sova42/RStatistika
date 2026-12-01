@@ -1,4 +1,4 @@
-const CACHE = 'rstatistika-v11';
+const CACHE = 'rstatistika-v12';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-maskable.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
@@ -6,5 +6,30 @@ const ASSETS = ['./', 'index.html', 'manifest.webmanifest',
   'src/charts.js', 'src/samples.js', 'src/styles.css',
   'src/stats/descriptive.js', 'src/stats/distributions.js', 'src/stats/tests.js', 'src/stats/extra.js',
   'src/stats/assumptions.js', 'src/stats/smallsample.js', 'src/stats/exact.js', 'src/stats/outliers.js', 'src/stats/posthoc.js', 'src/stats/dunn.js'];
-self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))));
-self.addEventListener('fetch', e => e.respondWith(caches.match(e.request).then(r => r || fetch(e.request))));
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(
+    fetch(e.request, { cache: 'no-cache' })
+      .then(res => {
+        if (res.ok && new URL(e.request.url).origin === self.location.origin) {
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put(e.request, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(e.request).then(r => r || caches.match('index.html')))
+  );
+});
