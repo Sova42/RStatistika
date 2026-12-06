@@ -1,0 +1,121 @@
+import { METHODS } from './methods.js';
+
+const GOALS = {
+  one: 'Jednovýběrový test',
+  two: 'Dvě nezávislé skupiny',
+  paired: 'Párové srovnání',
+  multi: 'Tři a více skupin',
+  repeated: 'Opakovaná měření',
+  twoway: 'Dvoufaktorové srovnání',
+};
+
+const SIZE = {
+  small: { title: 'Malé vzorky (n < 10)', note: 'U malých vzorků nelze spolehlivě ověřit normalitu, proto aplikace doporučuje přesné permutační testy.' },
+  large: { title: 'Větší vzorky (n ≥ 10)', note: 'Od n ≥ 10 aplikace ověřuje normalitu (Shapiro-Wilk) a shodu rozptylů (Levene) a podle nich volí metodu.' },
+};
+
+const INFO = {
+  perm1: ['small', 'Jeden číselný sloupec, referenční hodnota μ0.', 'Bez předpokladu normality; přesná p-hodnota (náhodné změny znaménka odchylek).'],
+  t1: ['large', 'Přibližná normalita dat.', 'Porovná průměr s μ0; citlivý na odlehlé hodnoty.'],
+  wilcoxon1: ['large', 'Souměrné rozdělení kolem mediánu.', 'Neparametrický, pracuje s pořadím odchylek od μ0; potřebuje alespoň 6 nenulových odchylek.'],
+  perm2: ['small', 'Dvě skupiny (právě 2 značky).', 'Bez předpokladu normality; přesná p-hodnota z rozdílu průměrů.'],
+  welch: ['large', 'Přibližná normalita v obou skupinách.', 'Nevyžaduje shodu rozptylů; výchozí volba při normálních datech.'],
+  student: ['large', 'Normalita a shodné rozptyly.', 'Klasický t-test; při nestejných rozptylech je vhodnější Welchův.'],
+  mannwhitney: ['large', 'Dvě nezávislé skupiny, pořadí hodnot.', 'Neparametrický; odolný vůči odlehlým hodnotám a nenormalitě.'],
+  permpaired: ['small', 'Dva číselné sloupce, jeden řádek = jeden subjekt.', 'Bez předpokladu normality; přesná p-hodnota z náhodných změn znaménka rozdílů.'],
+  pairedt: ['large', 'Přibližná normalita rozdílů.', 'Testuje průměr rozdílů párů.'],
+  wilcoxon: ['large', 'Souměrné rozdělení rozdílů.', 'Neparametrický; pracuje s pořadím absolutních rozdílů.'],
+  permF: ['small', 'Tři a více skupin.', 'Bez předpokladu tvaru rozdělení; přesná p-hodnota; post-hoc s Holmovou korekcí.'],
+  anova: ['large', 'Normalita a shodné rozptyly.', 'Klasická jednofaktorová ANOVA (Fisher); post-hoc srovnání po významném výsledku.'],
+  welchanova: ['large', 'Přibližná normalita; rozptyly smí být nestejné.', 'Použije se při zamítnutí shody rozptylů Levenovým testem.'],
+  bfanova: ['large', 'Přibližná normalita; rozptyly smí být nestejné.', 'Robustní alternativa Welchovy ANOVA.'],
+  kruskal: ['large', 'Pořadí hodnot; nezávislé skupiny.', 'Neparametrická obdoba ANOVA; post-hoc Dunnův test s Holmovou korekcí.'],
+  permRM: ['small', 'Tři a více měření téhož subjektu, úplné řádky.', 'Bez předpokladu normality a sféricity; přesná p-hodnota.'],
+  rmanova: ['large', 'Přibližná normalita reziduí.', 'Greenhouse-Geisserova korekce při porušení sféricity.'],
+  friedman: ['large', 'Pořadí v rámci každého subjektu.', 'Neparametrická obdoba RM-ANOVA.'],
+  anova2: ['large', 'Měření v každé kombinaci A × B (alespoň 2 v buňce), normální rezidua, shodné rozptyly.', 'Hlavní efekty a interakce, součty čtverců typu III.'],
+  anova2add: ['large', 'Dva faktory; stačí 1 měření v buňce. Interakce se nepředpokládá.', 'Model bez interakce; použije se, když buňky nejsou opakované.'],
+};
+
+function cell(tr, text, tag = 'td') {
+  const c = document.createElement(tag);
+  c.textContent = text;
+  tr.append(c);
+}
+
+function buildTable(group) {
+  const table = document.createElement('table');
+  table.className = 'overview-table';
+  const head = document.createElement('tr');
+  ['Úloha', 'Metoda', 'Požadavky', 'Vlastnosti'].forEach(h => cell(head, h, 'th'));
+  const thead = document.createElement('thead');
+  thead.append(head);
+  const tbody = document.createElement('tbody');
+  for (const [goal, list] of Object.entries(METHODS)) {
+    for (const m of list) {
+      const info = INFO[m.id];
+      if (!info || info[0] !== group) continue;
+      const tr = document.createElement('tr');
+      cell(tr, GOALS[goal] || goal);
+      cell(tr, m.label);
+      cell(tr, info[1]);
+      cell(tr, info[2]);
+      tbody.append(tr);
+    }
+  }
+  table.append(thead, tbody);
+  return table;
+}
+
+export function buildOverview() {
+  const box = document.createElement('section');
+  box.id = 'overview';
+  box.hidden = true;
+  const h = document.createElement('h3');
+  h.textContent = 'Přehled implementovaných metod';
+  box.append(h);
+  for (const g of ['small', 'large']) {
+    const h4 = document.createElement('h4');
+    h4.textContent = SIZE[g].title;
+    const p = document.createElement('p');
+    p.className = 'hint';
+    p.textContent = SIZE[g].note;
+    const wrap = document.createElement('div');
+    wrap.className = 'overview-scroll';
+    wrap.append(buildTable(g));
+    box.append(h4, p, wrap);
+  }
+  const foot = document.createElement('p');
+  foot.className = 'hint';
+  foot.textContent = 'Každou metodu lze po načtení dat zvolit ručně v kroku 2 přes „Ostatní metody“; aplikace u nevhodné volby upozorní.';
+  box.append(foot);
+  return box;
+}
+
+export function initOverview() {
+  const file = document.getElementById('file');
+  if (!file) return;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.id = 'overview-btn';
+  btn.textContent = 'Přehled metod';
+  btn.setAttribute('aria-expanded', 'false');
+  btn.setAttribute('aria-controls', 'overview');
+  const box = buildOverview();
+  const row = document.createElement('div');
+  row.className = 'file-row';
+  file.parentNode.insertBefore(row, file);
+  row.append(file, btn);
+  row.after(box);
+  btn.addEventListener('click', () => {
+    box.hidden = !box.hidden;
+    btn.setAttribute('aria-expanded', String(!box.hidden));
+    btn.textContent = box.hidden ? 'Přehled metod' : 'Skrýt přehled metod';
+  });
+  file.addEventListener('change', () => {
+    if (file.files && file.files.length) { btn.hidden = true; box.hidden = true; }
+    else { btn.hidden = false; }
+  });
+}
+
+initOverview();

@@ -1,0 +1,5 @@
+.file-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.overview-scroll { overflow-x: auto; }
+.overview-table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+.overview-table th, .overview-table td { border: 1px solid #c8ccd0; padding: .35rem .5rem; text-align: left; vertical-align: top; }
+.overview-table th { background: #eef2f7; }
