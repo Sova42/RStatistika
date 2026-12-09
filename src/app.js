@@ -5,6 +5,8 @@ import { renderReportBody, renderProtocol, fmtP } from './protocol.js';
 import { extractSamples } from './samples.js';
 import { renderCharts } from './charts.js';
 import { renderPostHoc } from './stats/posthoc.js';
+import { feasibleGoals, REQUIREMENTS, requirementExample } from './structure.js';
+import { EXAMPLES_DIR } from './examples.js';
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
@@ -45,6 +47,77 @@ function fillColumnChoices(numeric) {
   });
 }
 
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+
+function renderPreviewGoals() {
+  const box = $('preview-goals');
+  box.textContent = '';
+  if (!ds) { box.hidden = true; return; }
+  const goals = feasibleGoals(ds);
+  const ok = goals.filter(g => g.ok), no = goals.filter(g => !g.ok);
+  box.append(el('p', 'Co lze s tímto souborem vyhodnotit (cíl zvolíte v kroku 2):', 'goals-title'));
+  const ul = el('ul', undefined, 'goals-list');
+  for (const g of ok) {
+    const li = el('li', undefined, 'goal-ok');
+    li.append(el('b', g.name), `: ${g.text}.`);
+    ul.append(li);
+  }
+  box.append(ul);
+  if (no.length) {
+    box.append(el('p', 'Nelze bez úpravy souboru:', 'goals-title'));
+    const ul2 = el('ul', undefined, 'goals-list');
+    for (const g of no) {
+      const li = el('li', undefined, 'goal-no');
+      li.append(el('b', g.name), `: ${g.text}.`);
+      ul2.append(li);
+    }
+    box.append(ul2);
+    box.append(el('p', 'Potřebnou strukturu souboru pro nedostupný cíl uvidíte v kroku 2 po jeho zvolení.', 'hint'));
+  }
+  box.hidden = false;
+}
+
+function applySuggestedColumns() {
+  if (!ds) return;
+  const g = feasibleGoals(ds).find(x => x.goal === $('goal').value);
+  const d = g && g.ok && g.design;
+  if (!d) return;
+  for (const [key, id] of [['valueCol', 'value'], ['groupCol', 'group'], ['col2', 'col2'], ['factorA', 'fa'], ['factorB', 'fb']]) {
+    if (d[key] !== undefined) $(id).value = d[key];
+  }
+  if (d.cols) colInputs.forEach(i => { i.checked = d.cols.includes(i.value); });
+}
+
+function updateStructureHint() {
+  const box = $('goal-structure');
+  box.textContent = '';
+  const goal = $('goal').value;
+  const g = ds ? feasibleGoals(ds).find(x => x.goal === goal) : null;
+  if (!g || g.ok) { box.hidden = true; return; }
+  const req = REQUIREMENTS[goal];
+  box.append(el('p', `Načtený soubor neodpovídá cíli „${g.name}“: ${g.text}.`, 'structure-title'));
+  box.append(el('p', `Potřebná struktura: ${req.text}`));
+  box.append(el('p', 'Příklad souboru (první řádek je hlavička, oddělovač středník):'));
+  box.append(el('pre', req.sample.join('\n'), 'structure-sample'));
+  const file = requirementExample(goal);
+  if (file) {
+    const p = el('p');
+    const a = el('a', file);
+    a.href = EXAMPLES_DIR + file;
+    a.download = file;
+    p.append('Vzorový soubor ke stažení: ', a);
+    box.append(p);
+  }
+  const alt = feasibleGoals(ds).filter(x => x.ok && x.goal !== 'describe').map(x => `„${x.name}“`);
+  if (alt.length) box.append(el('p', `S tímto souborem lze zvolit: ${alt.join(', ')}.`, 'hint'));
+  box.hidden = false;
+}
+
 function updateVisibility() {
   const g = $('goal').value;
   $('row-value').hidden = !['one', 'two', 'paired', 'multi', 'twoway'].includes(g);
@@ -57,6 +130,7 @@ function updateVisibility() {
   $('row-fb').hidden = g !== 'twoway';
   $('alpha').parentElement.hidden = g === 'describe';
   $('goal-hint').textContent = GOAL_HINTS[g] || '';
+  updateStructureHint();
 }
 
 function designFromForm() {
@@ -176,9 +250,12 @@ $('file').addEventListener('change', async ev => {
   ds = toDataset(parseCSV(await f.text()));
   const numeric = ds.columns.filter(c => c.type === 'numeric');
   const head = ['name', 'n', 'missing', 'mean', 'sd', 'min', 'q1', 'median', 'q3', 'max'];
-  $('preview').textContent = `Řádků: ${ds.nRows}, sloupců: ${ds.columns.length}\n\n` + head.join('\t') + '\n' +
-    numeric.map(c => { const s = { name: c.name, ...summary(c.values) }; return head.map(h => (h === 'name' ? s.name : fmt(s[h]))).join('\t'); }).join('\n');
+  const cells = [head, ...numeric.map(c => { const s = { name: c.name, ...summary(c.values) }; return head.map(h => (h === 'name' ? s.name : fmt(s[h]))); })];
+  const widths = head.map((_, j) => Math.max(...cells.map(r => r[j].length)));
+  $('preview').textContent = `Řádků: ${ds.nRows}, sloupců: ${ds.columns.length}\n\n` +
+    cells.map(r => r.map((v, j) => (j === 0 ? v.padEnd(widths[j]) : v.padStart(widths[j]))).join('  ')).join('\n');
   $('preview-hint').hidden = false;
+  renderPreviewGoals();
   fillSelect($('value'), numeric);
   fillSelect($('col2'), numeric);
   fillSelect($('group'), ds.columns);
@@ -193,13 +270,14 @@ $('file').addEventListener('change', async ev => {
   othersOpen = false;
   $('others').textContent = 'Ostatní metody';
   $('others').setAttribute('aria-expanded', 'false');
+  applySuggestedColumns();
   updateVisibility();
   refreshMethods();
 });
 
 for (const id of ['goal', 'value', 'group', 'col2', 'fa', 'fb']) {
   $(id).addEventListener('change', () => {
-    if (id === 'goal') updateVisibility();
+    if (id === 'goal') { applySuggestedColumns(); updateVisibility(); }
     userMethod = null;
     refreshMethods();
   });

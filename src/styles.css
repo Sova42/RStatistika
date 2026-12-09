@@ -27,3 +27,14 @@ label > .hint { display: block; }
 .plan-error { border-left-color: #b00020; color: #b00020; }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .actions button { margin-top: 0; }
+.goals-box { margin: .75rem 0; padding: .5rem .75rem; background: #f6f8fa; border-left: 4px solid #1a7f37; }
+.goals-title { margin: .25rem 0; font-weight: 600; }
+.goals-list { margin: .25rem 0 .5rem; padding-left: 1.25rem; }
+.goal-ok::marker { content: '✓  '; color: #1a7f37; }
+.goal-no { color: #57606a; }
+.goal-no::marker { content: '✗  '; color: #b00020; }
+.structure-warn { margin: .75rem 0; padding: .5rem .75rem; background: #fff8c5; border-left: 4px solid #bf8700; color: #4d2d00; }
+.structure-warn p { margin: .35rem 0; }
+.structure-title { font-weight: 600; }
+.structure-sample { background: #fff; border: 1px solid #d4a72c; color: #953800; margin: .35rem 0; }
+.structure-warn .hint { color: #4d2d00; }

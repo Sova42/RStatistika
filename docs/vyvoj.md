@@ -2,7 +2,7 @@
 
 ## Architektura
 
-Aplikace je statická, bez sestavovacího kroku a bez závislostí. Kód jsou ES moduly. Statistická vrstva (`src/stats/`, `src/wizard.js`, `src/methods.js`, `src/protocol.js`, `src/charts.js`, `src/samples.js`, `src/csv.js`) nepoužívá DOM, a proto ji lze testovat v Node.js. S DOM pracuje jen `src/app.js` a `src/overview.js` (přehled metod).
+Aplikace je statická, bez sestavovacího kroku a bez závislostí. Kód jsou ES moduly. Statistická vrstva (`src/stats/`, `src/wizard.js`, `src/methods.js`, `src/structure.js`, `src/examples.js`, `src/zip.js`, `src/protocol.js`, `src/charts.js`, `src/samples.js`, `src/csv.js`) nepoužívá DOM, a proto ji lze testovat v Node.js. S DOM pracuje jen `src/app.js` a `src/overview.js` (přehled metod).
 
 ## Tok dat
 
@@ -19,6 +19,7 @@ Aplikace je statická, bez sestavovacího kroku a bez závislostí. Kód jsou ES
    | `twoway` | `valueCol`, `factorA`, `factorB` |
 
    Volitelně `alpha` (výchozí 0,05) a `method` (id metody z `METHODS` v `methods.js`, bez ní se použije doporučená).
+   Po načtení souboru `feasibleGoals(ds)` (`structure.js`) určí, které cíle soubor umožňuje, a navrhne pro ně sloupce (`design`). Rozhraní je předvyplní po volbě cíle; u neproveditelného cíle zobrazí strukturu z `REQUIREMENTS`.
 3. Po výběru sloupců `suggestMethods(ds, design)` vrátí `{ auto, options }`: doporučenou metodu a seznam metod se stavem `recommended`, `suitable` nebo `caution` a poznámkou. Rozhraní z něj sestaví nabídku „Ostatní metody“.
 4. `analyze(ds, design)` (`wizard.js`) vrátí objekt `report` se skupinami, kontrolami předpokladů, upozorněními, doporučenou metodou, výsledkem a případně položkami `postHoc` a `tables`.
 5. `renderReportBody(report)` (`protocol.js`) vytvoří HTML výsledku. K němu `app.js` přidá `renderPostHoc(report)` a `renderCharts(extractSamples(ds, design))`.
@@ -59,6 +60,7 @@ Dvoufaktorová ANOVA nemá jednu p-hodnotu: výsledek je v `tables` (tabulka ANO
 | `models.test.js` | jednovýběrový t-test, RM-ANOVA, Friedman, permutační test pro opakovaná měření, dvoufaktorová ANOVA |
 | `goals.test.js` | cíle `one`, `repeated` a `twoway` ve wizardu včetně chybných vstupů |
 | `examples.test.js` | každá metoda má vzorový soubor, wizard ji na něm nabídne bez výhrady, soubory jsou v cache `sw.js` |
+| `structure.test.js` | rozbor struktury souboru, proveditelné cíle, navržené sloupce |
 | `zip.test.js` | CRC32, zápis ZIP a balíček příkladů |
 | `print.test.js` | protokol pro tisk do PDF (A4) a vkládání `extraHtml` |
 

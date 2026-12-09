@@ -1,0 +1,153 @@
+// Které cíle analýzy lze s načteným souborem provést a jakou strukturu souboru jednotlivé cíle potřebují.
+// Bez závislosti na DOM.
+
+import { EXAMPLES } from './examples.js';
+
+export const GOAL_NAMES = {
+  describe: 'Popis dat',
+  one: 'Jednovýběrový test',
+  two: 'Dvě nezávislé skupiny (dvouvýběrový test)',
+  paired: 'Párové srovnání',
+  multi: 'Tři a více skupin',
+  repeated: 'Opakovaná měření',
+  twoway: 'Dvoufaktorové srovnání',
+};
+
+const MAX_LEVELS = 20;
+
+// Struktura souboru potřebná pro jednotlivé cíle: popis, ukázka (hlavička a několik řádků) a id metody se vzorovým souborem.
+export const REQUIREMENTS = {
+  describe: {
+    text: 'Alespoň jeden číselný sloupec.',
+    sample: ['osoba;korekce_D', 'O01;-0,25', 'O02;-1,75', 'O03;-1,50'],
+    example: 't1',
+  },
+  one: {
+    text: 'Jeden číselný sloupec s měřeními, každý řádek je jedno měření. Referenční hodnotu μ0 zadáte v kroku 2.',
+    sample: ['oko;sfericky_ekvivalent_D', 'O1;-0,25', 'O2;-0,50', 'O3;0,00', 'O4;-0,75'],
+    example: 'perm1',
+  },
+  two: {
+    text: 'Dlouhý formát: jeden číselný sloupec s hodnotami a jeden sloupec se značkou skupiny, který má právě 2 různé hodnoty. Každý řádek je jedno měření.',
+    sample: ['skupina;pupila_mm', 'mladi;4,7', 'mladi;4,3', 'starsi;3,7', 'starsi;4,0'],
+    example: 'welch',
+  },
+  paired: {
+    text: 'Dva číselné sloupce se dvěma měřeními téhož subjektu. Každý řádek je jeden subjekt (osoba, oko, místo měření).',
+    sample: ['osoba;rano;vecer', 'O01;1,02;1,04', 'O02;0,86;0,85', 'O03;1,04;1,16'],
+    example: 'pairedt',
+  },
+  multi: {
+    text: 'Dlouhý formát: jeden číselný sloupec s hodnotami a jeden sloupec se značkou skupiny, který má alespoň 3 různé hodnoty. Každý řádek je jedno měření.',
+    sample: ['korekce;visus_logMAR', 'bryle;0,02', 'bryle;0,04', 'mekke_cocky;-0,04', 'tvrde_cocky;-0,08'],
+    example: 'anova',
+  },
+  repeated: {
+    text: 'Široký formát: alespoň 3 číselné sloupce, každý je jedno měření (čas, podmínka). Každý řádek je jeden subjekt.',
+    sample: ['osoba;rano_D;poledne_D;vecer_D', 'O01;6,5;6,2;5,7', 'O02;7,9;7,4;7,0', 'O03;5,1;4,9;4,4'],
+    example: 'rmanova',
+  },
+  twoway: {
+    text: 'Dlouhý formát: jeden číselný sloupec s hodnotami a dva sloupce se značkami faktorů (každý alespoň 2 úrovně). V každé kombinaci úrovní musí být měření, pro odhad interakce alespoň 2.',
+    sample: ['osvetlenost_lx;vekova_skupina;rychlost_slov_min', '300;mladi;172', '300;starsi;146', '500;mladi;186', '500;starsi;155'],
+    example: 'anova2',
+  },
+};
+
+export const requirementExample = goal => {
+  const id = REQUIREMENTS[goal]?.example;
+  return id && EXAMPLES[id] ? EXAMPLES[id].file : null;
+};
+
+const keyOf = v => String(v ?? '').trim();
+
+// Sloupce, které mohou sloužit jako značka skupiny nebo faktoru: 2 až 20 úrovní a alespoň jedna se opakuje.
+// Číselný sloupec se počítá jen tehdy, pokud má nejvýše polovinu tolika úrovní, kolik má hodnot (např. 300, 500, 750 lx).
+export function groupColumns(ds) {
+  const out = [];
+  for (const c of ds.columns) {
+    const vals = c.values.map(keyOf).filter(v => v !== '' && v !== 'NaN');
+    const levels = [...new Set(vals)];
+    if (levels.length < 2 || levels.length > MAX_LEVELS || levels.length >= vals.length) continue;
+    if (c.type === 'numeric' && levels.length > vals.length / 2) continue;
+    out.push({ name: c.name, levels, numeric: c.type === 'numeric' });
+  }
+  return out;
+}
+
+function crossed(ds, a, b) {
+  const ca = ds.columns.find(c => c.name === a.name), cb = ds.columns.find(c => c.name === b.name);
+  const seen = new Set();
+  ca.values.forEach((v, i) => {
+    const x = keyOf(v), y = keyOf(cb.values[i]);
+    if (x !== '' && y !== '' && x !== 'NaN' && y !== 'NaN') seen.add(`${x}\u0000${y}`);
+  });
+  return seen.size === a.levels.length * b.levels.length;
+}
+
+const levelsWord = n => `${n} ${n < 5 ? 'úrovně' : 'úrovní'}`;
+
+const list = names => names.map(n => `„${n}“`).join(', ');
+
+// Pro každý cíl vrátí { goal, name, ok, text, design? }: zda ho soubor umožňuje a čím (nebo proč ne);
+// design jsou vhodné sloupce pro krok 2.
+export function feasibleGoals(ds) {
+  const numeric = ds.columns.filter(c => c.type === 'numeric').map(c => c.name);
+  const groups = groupColumns(ds);
+  const groupNames = new Set(groups.map(g => g.name));
+  const valuesFor = g => {
+    const v = numeric.filter(n => n !== g.name);
+    const plain = v.filter(n => !groupNames.has(n));
+    return plain.length ? plain : v;
+  };
+  const plainNum = numeric.filter(n => !groupNames.has(n));
+  const meas = plainNum.length ? plainNum : numeric;
+  const res = {};
+
+  res.describe = numeric.length
+    ? { ok: true, text: `popisné statistiky ${numeric.length === 1 ? 'sloupce' : 'sloupců'} ${list(numeric)}` }
+    : { ok: false, text: 'soubor nemá žádný číselný sloupec' };
+
+  res.one = numeric.length
+    ? { ok: true, text: `porovnání sloupce ${list(meas.slice(0, 3))}${meas.length > 3 ? ' aj.' : ''} s referenční hodnotou μ0`, design: { valueCol: meas[0] } }
+    : { ok: false, text: 'chybí číselný sloupec' };
+
+  const two = groups.filter(g => g.levels.length === 2 && valuesFor(g).length);
+  res.two = two.length
+    ? { ok: true, text: `hodnoty ${list(valuesFor(two[0]).slice(0, 2))} rozdělené podle sloupce „${two[0].name}“ (${two[0].levels.join(' × ')})`, design: { groupCol: two[0].name, valueCol: valuesFor(two[0])[0] } }
+    : { ok: false, text: 'chybí sloupec se značkou skupiny, který má právě 2 různé hodnoty' };
+
+  const pm = meas.length >= 2 ? meas : numeric;
+  res.paired = numeric.length >= 2
+    ? { ok: true, text: `dva číselné sloupce ze ${numeric.length} (${list(numeric.slice(0, 4))}${numeric.length > 4 ? ' aj.' : ''}), např. „${pm[0]}“ a „${pm[1]}“`, design: { valueCol: pm[0], col2: pm[1] } }
+    : { ok: false, text: 'potřebuje 2 číselné sloupce, soubor jich má ' + numeric.length };
+
+  const multi = groups.filter(g => g.levels.length >= 3 && valuesFor(g).length);
+  res.multi = multi.length
+    ? { ok: true, text: `hodnoty ${list(valuesFor(multi[0]).slice(0, 2))} rozdělené podle sloupce „${multi[0].name}“ (${multi[0].levels.length} skupin)`, design: { groupCol: multi[0].name, valueCol: valuesFor(multi[0])[0] } }
+    : { ok: false, text: 'chybí sloupec se značkou skupiny, který má alespoň 3 různé hodnoty' };
+
+  const rm = meas.length >= 3 ? meas : numeric;
+  res.repeated = numeric.length >= 3
+    ? { ok: true, text: `alespoň 3 z číselných sloupců ${list(rm.slice(0, 4))}${rm.length > 4 ? ' aj.' : ''} jako opakovaná měření`, design: { cols: rm.slice(0, 3) } }
+    : { ok: false, text: `potřebuje alespoň 3 číselné sloupce, soubor jich má ${numeric.length}` };
+
+  let pair = null;
+  for (let i = 0; i < groups.length && !pair; i++) {
+    for (let j = i + 1; j < groups.length && !pair; j++) {
+      const v = numeric.filter(n => n !== groups[i].name && n !== groups[j].name);
+      const vp = v.filter(n => !groupNames.has(n));
+      if (v.length && crossed(ds, groups[i], groups[j])) pair = { a: groups[i], b: groups[j], v: vp.length ? vp : v };
+    }
+  }
+  res.twoway = pair
+    ? { ok: true, text: `hodnoty „${pair.v[0]}“ podle faktorů „${pair.a.name}“ (${levelsWord(pair.a.levels.length)}) a „${pair.b.name}“ (${levelsWord(pair.b.levels.length)})`, design: { factorA: pair.a.name, factorB: pair.b.name, valueCol: pair.v[0] } }
+    : { ok: false, text: groups.length < 2 ? 'chybí dva sloupce se značkami faktorů' : 'sloupce se značkami nepokrývají všechny kombinace úrovní' };
+
+  return Object.keys(GOAL_NAMES).map(goal => ({ goal, name: GOAL_NAMES[goal], ...res[goal] }));
+}
+
+export function goalFits(ds, goal) {
+  const g = feasibleGoals(ds).find(x => x.goal === goal);
+  return g ? g.ok : false;
+}

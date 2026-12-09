@@ -21,6 +21,7 @@
 <input type="file" id="file" accept=".csv,text/csv">
 <pre id="preview"></pre>
 <p id="preview-hint" class="hint" hidden>Zkontrolujte počet řádků a sloupců. Tabulka ukazuje jen číselné sloupce; sloupec <i>missing</i> udává, kolik hodnot chybí a při výpočtu se vynechá. Pokračujte krokem 2.</p>
+<div id="preview-goals" class="goals-box" hidden></div>
 </section>
 <section id="step-setup" hidden>
 <h2>2. Cíl analýzy</h2>
@@ -35,6 +36,7 @@
 <option value="twoway">Dvoufaktorové srovnání (dva faktory)</option>
 </select></label>
 <p id="goal-hint" class="hint"></p>
+<div id="goal-structure" class="structure-warn" role="status" hidden></div>
 <label id="row-group">Sloupec se skupinami <select id="group"></select>
 <small class="hint">Značka skupiny u každého řádku (např. věková skupina).</small></label>
 <label id="row-fa" hidden>Faktor A (první skupinová proměnná) <select id="fa"></select>

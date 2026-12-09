@@ -15,6 +15,7 @@ Vývojová verze 1.3.0 (`package.json`). Statistické jádro je pokryté automat
 
 - Import CSV: automatická detekce oddělovače (`;`, tabulátor, `,`, `|`), desetinné čárky nebo tečky, uvozovek a BOM. Chybějící hodnoty (`NA`, `NaN`, prázdné pole) se počítají zvlášť.
 - Popisná statistika: n, průměr, SD, minimum, kvartily, medián, maximum.
+- Rozbor struktury souboru: po načtení aplikace vypíše, které cíle analýzy lze se souborem provést (a se kterými sloupci) a které ne a proč. Po volbě cíle předvybere vhodné sloupce. Pokud zvolený cíl soubor neumožňuje, zobrazí barevně odlišenou nápovědu s potřebnou strukturou, ukázkou hlavičky a vzorovým souborem ke stažení.
 - Sedm cílů analýzy: popis dat, jednovýběrový test (proti referenční hodnotě μ0), dvě nezávislé skupiny, párové srovnání, tři a více skupin, opakovaná měření (3 a více měření téhož subjektu), dvoufaktorové srovnání.
 - Doporučená metoda je předvybraná, uživatel může zvolit jinou z nabídky „Ostatní metody“. Metody, které porušují některý předpoklad, jsou označené „s výhradou“. Tlačítko „Přehled metod“ zobrazí tabulku všech metod.
 - Kontrola předpokladů: Shapiro-Wilk (u opakovaných měření a dvoufaktorové ANOVA na reziduích), Levene, Greenhouse-Geisserovo ε pro sféricitu, Dean-Dixonův Q-test na odlehlé hodnoty (n = 4–9).
@@ -85,6 +86,7 @@ src/wizard.js         výběr metody a sestavení výsledku (analyze, suggestMet
 src/methods.js        nabídka metod pro každý cíl, doporučení a výhrady
 src/overview.js       přehled metod (tabulka s odkazy na příklady, stažení ZIP)
 src/examples.js       vzorový soubor a nastavení pro každou metodu
+src/structure.js      které cíle soubor umožňuje, potřebná struktura souboru pro každý cíl
 src/zip.js            zápis ZIP archivu bez závislostí
 src/styles.css        styly (overview.css pro přehled metod)
 src/protocol.js       HTML tělo výsledku a protokol

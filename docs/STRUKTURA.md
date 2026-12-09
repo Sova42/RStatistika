@@ -11,6 +11,7 @@ RStatistika/
     overview.js           přehled metod (tabulka s odkazy na příklady, ZIP), overview.css
     examples.js           vzorové soubory a nastavení pro jednotlivé metody
     zip.js                zápis ZIP archivu (bez komprese, bez závislostí)
+    structure.js          proveditelné cíle podle struktury souboru, potřebná struktura pro cíl
     styles.css            styly
     csv.js                parser CSV, detekce oddělovače, desetinné čárky a typů sloupců
     wizard.js             cíle analýzy, suggestMethods, analyze
@@ -39,7 +40,7 @@ RStatistika/
 
 ## Tok aplikace
 
-Import CSV → volba cíle a sloupců → wizard doporučí metodu se zdůvodněním (lze zvolit jinou) → výpočet → výsledek, grafy a protokol (HTML, PDF tiskem).
+Import CSV → rozbor struktury (které cíle soubor umožňuje) → volba cíle (sloupce se předvyplní, u nevhodného cíle se ukáže potřebná struktura) → wizard doporučí metodu se zdůvodněním (lze zvolit jinou) → výpočet → výsledek, grafy a protokol (HTML, PDF tiskem).
 
 ## Pravidla wizardu
 
