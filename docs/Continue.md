@@ -7,20 +7,26 @@ Pracovní poznámky: poznatky o aplikaci, nalezené chyby, úkoly a postup jejic
 - Webová aplikace provozovatelná na Windows, Linuxu, macOS, Androidu i iOS.
 - Po konverzi musí jít provozovat offline.
 
-## Poznatky o aplikaci (stav k 2026-12-09, verze 1.3.0)
+## Aktuální stav (2026-12-09, verze 1.3.0)
+
+- **Online:** https://sova42.github.io/RStatistika/ (GitHub Pages, cache `sw.js` v20). Uživatel ověřil, že vše funguje, včetně stažení offline verze.
+- **Offline verze:** https://sova42.github.io/RStatistika/RStatistika-offline.zip, sestavuje se při každém nasazení (`tools/build-offline.mjs`).
+- **Poslední commit:** `93651d5` na `main`, CI i nasazení úspěšné. Testy 138/138.
+
+## Poznatky o aplikaci
 
 - **Technologie:** PWA bez závislostí a bez sestavovacího kroku. Čisté ES moduly v `src/`, bez externích knihoven a CDN. Data se zpracovávají v prohlížeči, nic se neodesílá.
 - **Instalovatelnost:** `manifest.webmanifest` (režim `standalone`), ikony PNG, SVG, maskable a `apple-touch-icon`.
-- **Offline:** `sw.js` (cache `rstatistika-v16`, nejdřív síť, při výpadku cache) předem ukládá `index.html`, manifest, ikony a všech 22 souborů ze `src/`. Seznam `ASSETS` odpovídá skutečným souborům. Při změně souborů je nutné zvýšit verzi cache.
-- **Nasazení:** `.github/workflows/pages.yml` spustí testy a nasadí na https://sova42.github.io/RStatistika/. `ci.yml` spouští `npm test` (`node --test test/`, Node 20).
-- **Postup v aplikaci:** načtení CSV (`csv.js`) → výběr cíle → wizard (`wizard.js`, `methods.js`) doporučí metodu, lze zvolit i jinou → výsledek, grafy v SVG (`charts.js`) a protokol (`protocol.js`) ke stažení jako HTML nebo k tisku do PDF. `overview.js` zobrazuje přehled metod.
-- **Cíle analýzy (7):** popis dat, jednovýběrový test, dvě nezávislé skupiny, párové srovnání, tři a více skupin, opakovaná měření (RM-ANOVA, Friedman, permutační RM), dvoufaktorová ANOVA.
-- **Statistické jádro:** `src/stats/`, 13 modulů bez DOM, testované proti SciPy, statsmodels a příkladům z podkladů MM_1.x. Testy jsou v `test/` (11 souborů).
-- **Pro offline konverzi je důležité:**
-  - Aplikace nepoběží z `file://`, protože ES moduly i service worker vyžadují HTTP.
-  - Nepoužívá `fetch`, `localStorage`, IndexedDB ani Web Workery. Export protokolu jde přes `Blob`, tisk do PDF přes `iframe`, obojí funguje i offline.
-  - Na iOS může systém PWA cache vymazat (viz `PLAN.md`).
-- **Prostředí na tomto počítači:** není nainstalovaný Node.js, testy proto nelze spustit lokálně (běží v CI).
+- **Offline (PWA):** `sw.js` (nejdřív síť, při výpadku cache) předem ukládá `index.html`, manifest, ikony, všechny soubory ze `src/` a vzorové CSV. Test `examples.test.js` hlídá, že vzorové soubory a nové moduly jsou v `ASSETS`. Při změně souborů aplikace je nutné zvýšit verzi cache.
+- **Offline verze (jeden HTML):** `tools/build-offline.mjs` převede moduly na funkce v jednom `<script>`, vloží CSS, ikonu a obsah vzorových souborů. Podporuje jen tvary `import { … } from '…'` a `export function/const/let/class`; jiný tvar v `src/` sestavení zastaví chybou. Funguje z `file://`.
+- **Nasazení:** `.github/workflows/pages.yml` spustí testy, sestaví offline ZIP a nasadí `index.html`, manifest, `sw.js`, `LICENSE`, `icons/`, `src/`, `examples/` a `RStatistika-offline.zip`. `ci.yml` spouští `npm test` (Node 20).
+- **Postup v aplikaci:** načtení CSV (`csv.js`) → rozbor struktury souboru (`structure.js`: proveditelné cíle, předvýběr sloupců, nápověda k nevhodnému cíli) → wizard (`wizard.js`, `methods.js`) doporučí metodu, lze zvolit jinou → výsledek, grafy v SVG (`charts.js`) a protokol (`protocol.js`) jako HTML nebo PDF tiskem.
+- **Přehled metod** (`overview.js`): tabulka 20 metod, název odkazuje na vzorový CSV (`examples.js`, 10 optometrie, 10 fotometrie), ZIP všech příkladů (`zip.js`), tlačítko „Stáhnout offline verzi“.
+- **Cíle analýzy (7):** popis dat, jednovýběrový test, dvě nezávislé skupiny, párové srovnání, tři a více skupin, opakovaná měření, dvoufaktorová ANOVA.
+- **Statistické jádro:** `src/stats/`, 13 modulů bez DOM, testované proti SciPy, statsmodels a příkladům z podkladů MM_1.x. Testy v `test/` (15 souborů).
+- **Záhlaví:** Balíček statistických metod pro vyhodnocení měření. Autor: Zdeněk Řehoř, Katedra optiky, PřF UP Olomouc. Určeno pro volné využití.
+- **Prostředí na tomto počítači:** Node.js není nainstalovaný; pro testy se používá přenosný Node 22 v dočasné složce (`node --test test/*.test.js`). Bezpečnostní software blokuje `fetch` souborů `.zip` z lokálního serveru, proto se offline ZIP stahuje běžným odkazem.
+- **Na iOS** může systém PWA cache vymazat (viz `PLAN.md`).
 
 ## Chyby a nesoulady
 
@@ -37,17 +43,16 @@ Pracovní poznámky: poznatky o aplikaci, nalezené chyby, úkoly a postup jejic
 
 ## Úkoly
 
-- GitHub Actions hlásí zastaralé akce pro Node.js 20 (`actions/checkout@v4`, `setup-node@v4` aj.): aktualizovat akce a CI na novější Node.
-- `npm test` (`node --test test/`) na Windows s Node 22 nenajde testy, funguje `node --test test/*.test.js`. V CI (Linux, Node 20) projde.
-1. **Offline konverze:** varianta B hotová (offline verze v jednom HTML). Varianta A (Capacitor, Tauri) zatím ne; ověřit otevření `RStatistika.html` z disku na Androidu a iOS (mobilní prohlížeče místní soubory často neotevírají).
-   - Varianta A: obal (Capacitor pro Android a iOS, Tauri nebo Electron pro desktop), který servíruje soubory přes vlastní protokol.
-   - Varianta B: skript, který sloučí aplikaci do jednoho HTML souboru s vloženými skripty a CSS. Pak funguje i otevření z disku (`file://`) bez serveru.
+1. Ověřit otevření offline `RStatistika.html` z disku na Androidu a iOS (mobilní prohlížeče místní soubory často neotevírají). Případně balení přes Capacitor (Android, iOS) nebo Tauri/Electron (desktop).
 2. Rozhodnout s autorem verzi (chyba 6) a ověřit podklady MM_1.5–1.7 (chyba 7).
-3. Ručně otestovat rozhraní v prohlížečích na všech platformách (podle README zatím neproběhlo).
-4. Doplnit chybějící metody podle katalogu v `docs/metody.md` (bootstrap, Bayes, Fisherův exaktní test aj.).
+3. GitHub Actions hlásí zastaralé akce pro Node.js 20 (`actions/checkout@v4`, `setup-node@v4` aj.): aktualizovat akce a CI na novější Node.
+4. `npm test` (`node --test test/`) na Windows s Node 22 nenajde testy, funguje `node --test test/*.test.js`. V CI (Linux, Node 20) projde; zvážit změnu skriptu.
+5. Ručně otestovat rozhraní v prohlížečích na všech platformách.
+6. Doplnit chybějící metody podle katalogu v `docs/metody.md` (bootstrap, Bayes, Fisherův exaktní test aj.).
 
 ## Postup řešení (log)
 
+- **2026-12-09:** Uživatel ověřil nasazenou verzi: vše funguje, včetně tlačítka „Stáhnout offline verzi“. Aktualizován stav a seznam úkolů v tomto souboru.
 - **2026-12-09:** Offline verze (úkol 1, varianta B): `tools/build-offline.mjs` sestaví jeden `RStatistika.html` (styly, 23 modulů, vzorové soubory uvnitř) a ZIP s návodem, licencí a příklady. Ověřeno v Edge z `file://`: načtení souboru, rozbor, ANOVA, post-hoc, grafy. Tlačítko „Stáhnout offline verzi“ vedle „Přehled metod“ (běžné stažení odkazem; `fetch` souboru .zip na tomto počítači blokuje bezpečnostní software, jiné typy souborů projdou). ZIP se sestavuje v `pages.yml`. V záhlaví informace o programu a autorovi. `sw.js` v20, testy 138/138.
 - **2026-12-09:** Krok 1: pod přehledem souboru seznam proveditelných a neproveditelných cílů s konkrétními sloupci a důvody (`src/structure.js`). Krok 2: při nevhodném cíli žlutý rámeček s potřebnou strukturou, ukázkou hlavičky a vzorovým souborem; při vhodném cíli skrytý. Po volbě cíle se předvyberou vhodné sloupce (dřív zůstaly první sloupce a hned se ukázala chyba). Přehled v kroku 1 zarovnán do sloupců (dřív tabulátory, hlavička neseděla nad hodnotami). `sw.js` v19, testy 133/133, ověřeno snímky z Edge (headless).
 - **2026-12-09:** Přehled metod: název každé z 20 metod odkazuje na vzorový CSV (10 optometrie, 10 fotometrie), pod názvem je popis a nastavení kroku 2. Tlačítko „Stáhnout všechny příklady (ZIP)“ (vlastní zápis ZIP v `src/zip.js`, funguje offline). 16 nových souborů vygenerováno skriptem (NumPy, SciPy) s kontrolou normality, shody rozptylů a Dean-Dixonova testu; 4 stávající příklady využity. U `wilcoxon1`, `student`, `wilcoxon` a `bfanova` wizard doporučí jinou metodu, popis to uvádí. Příklady jsou v cache `sw.js` (v18) a v nasazení (`pages.yml`). Testy 123/123 (lokálně přenosný Node 22).
