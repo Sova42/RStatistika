@@ -1,5 +1,7 @@
 # RStatistika
 
+Balíček statistických metod pro vyhodnocení měření. Autor: Zdeněk Řehoř, Katedra optiky, Přírodovědecká fakulta Univerzity Palackého v Olomouci. Určeno pro volné využití.
+
 Cross-platform (PWA) aplikace pro statistické zpracování CSV dat. Průvodce (wizard) podle typu úlohy a velikosti vzorku vybere vhodný test, ověří jeho předpoklady a vytvoří protokol. Běží v prohlížeči na Windows, Linux, macOS, Android i iOS. Data se zpracovávají lokálně a aplikace nenačítá žádné externí knihovny.
 
 **Živá verze:** https://sova42.github.io/RStatistika/
@@ -25,6 +27,7 @@ Vývojová verze 1.3.0 (`package.json`). Statistické jádro je pokryté automat
 - Protokol: export výsledků včetně grafů do samostatného HTML souboru a uložení do PDF přes tisk prohlížeče (A4).
 - Vzorové soubory CSV z optometrie a fotometrie pro každou metodu (složka `examples/`). V „Přehledu metod“ je název metody odkazem ke stažení souboru a pod ním je uvedené nastavení kroku 2. Tlačítko „Stáhnout všechny příklady (ZIP)“ stáhne všechny soubory i s popisem `PRIKLADY.txt`; ZIP se skládá v prohlížeči a funguje i offline.
 - Offline provoz přes service worker.
+- Offline verze ke stažení: tlačítko „Stáhnout offline verzi“ stáhne ZIP s aplikací v jednom souboru `RStatistika.html` (styly, skripty i vzorové soubory uvnitř). Po rozbalení se otevře v prohlížeči z disku, bez serveru, internetu a instalace. Balíček sestavuje `npm run build:offline` (`tools/build-offline.mjs`) do složky `dist/`; při nasazení na GitHub Pages se sestaví automaticky.
 
 ## Rychlý start
 
@@ -79,7 +82,8 @@ index.html            vstupní stránka
 manifest.webmanifest  PWA manifest
 sw.js                 service worker (offline cache)
 icons/                ikony PWA (PNG a SVG)
-package.json          skript npm test
+package.json          skripty npm test a npm run build:offline
+tools/                build-offline.mjs: sestavení offline verze (dist/)
 src/app.js            propojení rozhraní (načtení CSV, wizard, export)
 src/csv.js            parser CSV a detekce typů sloupců
 src/wizard.js         výběr metody a sestavení výsledku (analyze, suggestMethods)
@@ -102,7 +106,7 @@ LICENSE               GNU GPL v3
 
 ## Nasazení
 
-Aplikaci na GitHub Pages nasazuje workflow `.github/workflows/pages.yml`. Při každém pushi do `main` spustí testy a pokud projdou, zkopíruje do `_site` jen `index.html`, `manifest.webmanifest`, `sw.js`, `LICENSE` a složky `icons`, `src` a `examples`. V nastavení repozitáře musí být u Pages zvolený zdroj „GitHub Actions“. Při změně souborů aplikace je potřeba zvýšit číslo verze cache v `sw.js`, jinak prohlížeč může další dobu používat staré soubory.
+Aplikaci na GitHub Pages nasazuje workflow `.github/workflows/pages.yml`. Při každém pushi do `main` spustí testy a pokud projdou, sestaví offline verzi a zkopíruje do `_site` `RStatistika-offline.zip`, `index.html`, `manifest.webmanifest`, `sw.js`, `LICENSE` a složky `icons`, `src` a `examples`. V nastavení repozitáře musí být u Pages zvolený zdroj „GitHub Actions“. Při změně souborů aplikace je potřeba zvýšit číslo verze cache v `sw.js`, jinak prohlížeč může další dobu používat staré soubory.
 
 ## Omezení
 
@@ -114,7 +118,7 @@ Aplikaci na GitHub Pages nasazuje workflow `.github/workflows/pages.yml`. Při k
 - PDF vzniká jen tiskem z prohlížeče, přímý export do souboru PDF chybí.
 - Dvoufaktorová ANOVA nemá post-hoc srovnání úrovní faktorů ani neparametrickou alternativu.
 - Chybí: bootstrap, Bayesovské metody a Fisherův exaktní test (zmiňované v podkladech MM_1.8 a MM_1.9). Úplný plánovaný rozsah je v [docs/metody.md](docs/metody.md).
-- Aplikace nefunguje otevřením `index.html` z disku (`file://`), protože ES moduly a service worker vyžadují HTTP. Offline provoz zajišťuje service worker po prvním načtení přes HTTP.
+- `index.html` z repozitáře nefunguje otevřením z disku (`file://`), protože ES moduly a service worker vyžadují HTTP. Pro provoz z disku slouží offline verze (`RStatistika.html`).
 
 ## Licence
 

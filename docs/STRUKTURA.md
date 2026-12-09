@@ -32,6 +32,7 @@ RStatistika/
       posthoc.js          Tukey HSD, Games-Howell, Welchova ANOVA, renderPostHoc
       dunn.js             Dunnův test, Holmova korekce
       models.js           jednovýběrový t, RM-ANOVA, Friedman, permutační RM, dvoufaktorová ANOVA
+  tools/                  build-offline.mjs: sestavení offline verze do dist/ (není v gitu)
   test/                   automatické testy (node:test), popis v vyvoj.md
   examples/               vzorové CSV soubory, jeden pro každou metodu (optometrie, fotometrie)
   docs/                   metody.md, vyvoj.md, PLAN.md, STRUKTURA.md, Continue.md

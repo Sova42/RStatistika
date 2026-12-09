@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { parseCSV, toDataset } from '../src/csv.js';
 import { suggestMethods, analyze } from '../src/wizard.js';
 import { METHODS } from '../src/methods.js';
-import { EXAMPLES, EXAMPLES_DIR, exampleFiles, exampleUrl } from '../src/examples.js';
+import { EXAMPLES, EXAMPLES_DIR, exampleFiles, exampleUrl, exampleHref, fetchExample } from '../src/examples.js';
 
 const load = file => toDataset(parseCSV(readFileSync(new URL(`../${EXAMPLES_DIR}${file}`, import.meta.url), 'utf8')));
 
@@ -16,6 +16,18 @@ test('každá metoda má vzorový soubor a každý soubor ve složce examples je
   for (const e of Object.values(EXAMPLES)) assert.ok(['optometrie', 'fotometrie'].includes(e.field));
   assert.equal(exampleUrl('welch'), 'examples/pupila-vekove-skupiny.csv');
   assert.equal(exampleUrl('neexistuje'), null);
+});
+
+test('vložené vzorové soubory (offline verze): odkaz na blob a čtení bez sítě', async () => {
+  assert.equal(exampleHref('pupila-vekove-skupiny.csv'), 'examples/pupila-vekove-skupiny.csv');
+  globalThis.RSTAT_EMBEDDED_EXAMPLES = { 'a.csv': 'x;y\n1;2\n' };
+  try {
+    assert.match(exampleHref('a.csv'), /^blob:/);
+    const res = await fetchExample('examples/a.csv');
+    assert.equal(new TextDecoder().decode(await res.arrayBuffer()), 'x;y\n1;2\n');
+  } finally {
+    delete globalThis.RSTAT_EMBEDDED_EXAMPLES;
+  }
 });
 
 test('vzorové soubory jsou v offline cache service workeru', () => {

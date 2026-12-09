@@ -134,6 +134,26 @@ export const EXAMPLES = {
   },
 };
 
+// Offline verze (jeden HTML soubor) má obsah vzorových souborů vložený v globalThis.RSTAT_EMBEDDED_EXAMPLES,
+// protože z file:// nelze soubory načítat přes fetch.
+const embedded = () => globalThis.RSTAT_EMBEDDED_EXAMPLES || null;
+
+export function exampleHref(file) {
+  const e = embedded();
+  if (e && typeof e[file] === 'string') return URL.createObjectURL(new Blob([e[file]], { type: 'text/csv' }));
+  return EXAMPLES_DIR + file;
+}
+
+export async function fetchExample(path) {
+  const e = embedded();
+  const file = path.startsWith(EXAMPLES_DIR) ? path.slice(EXAMPLES_DIR.length) : path;
+  if (e && typeof e[file] === 'string') {
+    const bytes = new TextEncoder().encode(e[file]);
+    return { ok: true, arrayBuffer: async () => bytes.buffer };
+  }
+  return fetch(path);
+}
+
 export const exampleUrl = id => (EXAMPLES[id] ? EXAMPLES_DIR + EXAMPLES[id].file : null);
 
 export const exampleFiles = () => [...new Set(Object.values(EXAMPLES).map(e => e.file))];

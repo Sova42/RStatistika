@@ -6,9 +6,9 @@ import { extractSamples } from './samples.js';
 import { renderCharts } from './charts.js';
 import { renderPostHoc } from './stats/posthoc.js';
 import { feasibleGoals, REQUIREMENTS, requirementExample } from './structure.js';
-import { EXAMPLES_DIR } from './examples.js';
+import { exampleHref } from './examples.js';
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
 
 const $ = id => document.getElementById(id);
 const fmt = v => (Number.isFinite(v) ? v.toLocaleString('cs-CZ', { maximumFractionDigits: 4 }) : '-');
@@ -108,7 +108,7 @@ function updateStructureHint() {
   if (file) {
     const p = el('p');
     const a = el('a', file);
-    a.href = EXAMPLES_DIR + file;
+    a.href = exampleHref(file);
     a.download = file;
     p.append('Vzorový soubor ke stažení: ', a);
     box.append(p);

@@ -6,6 +6,7 @@
   "license": "GPL-3.0-only",
   "author": "Sova42 (Owl42)",
   "scripts": {
-    "test": "node --test test/"
+    "test": "node --test test/",
+    "build:offline": "node tools/build-offline.mjs"
   }
 }

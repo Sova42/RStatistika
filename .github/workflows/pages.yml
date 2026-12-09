@@ -29,6 +29,9 @@ jobs:
       - name: Run tests
         run: npm test
 
+      - name: Build offline version
+        run: node tools/build-offline.mjs
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
@@ -37,6 +40,7 @@ jobs:
           mkdir _site
           cp index.html manifest.webmanifest sw.js LICENSE _site/
           cp -r icons src examples _site/
+          cp dist/RStatistika-offline.zip _site/
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v4

@@ -1,5 +1,7 @@
 import { METHODS } from './methods.js';
-import { EXAMPLES, EXAMPLES_ZIP, exampleUrl, exampleFiles, examplesReadme, EXAMPLES_DIR, MANUAL } from './examples.js';
+import { EXAMPLES, EXAMPLES_ZIP, exampleHref, fetchExample, exampleFiles, examplesReadme, EXAMPLES_DIR, MANUAL } from './examples.js';
+
+export const OFFLINE_ZIP = 'RStatistika-offline.zip';
 import { makeZip } from './zip.js';
 
 const GOALS = {
@@ -54,7 +56,7 @@ function methodCell(tr, m) {
     return;
   }
   const a = document.createElement('a');
-  a.href = exampleUrl(m.id);
+  a.href = exampleHref(ex.file);
   a.download = ex.file;
   a.textContent = m.label;
   a.title = `Stáhnout vzorový soubor ${ex.file}`;
@@ -65,7 +67,7 @@ function methodCell(tr, m) {
   tr.append(td);
 }
 
-export async function downloadExamplesZip(fetchFn = fetch) {
+export async function downloadExamplesZip(fetchFn = fetchExample) {
   const files = [{ name: 'PRIKLADY.txt', data: examplesReadme() }];
   for (const f of exampleFiles()) {
     const res = await fetchFn(EXAMPLES_DIR + f);
@@ -73,6 +75,34 @@ export async function downloadExamplesZip(fetchFn = fetch) {
     files.push({ name: f, data: new Uint8Array(await res.arrayBuffer()) });
   }
   return makeZip(files);
+}
+
+function saveBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function offlineButton() {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.id = 'offline-btn';
+  btn.textContent = 'Stáhnout offline verzi';
+  btn.title = 'ZIP s aplikací v jednom souboru HTML, která funguje bez internetu a bez instalace';
+  // Běžné stažení prohlížečem (ne fetch): funguje i tam, kde bezpečnostní software kontroluje soubory ZIP.
+  btn.addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = OFFLINE_ZIP;
+    a.download = OFFLINE_ZIP;
+    document.body.append(a);
+    a.click();
+    a.remove();
+  });
+  return btn;
 }
 
 function zipButton() {
@@ -87,14 +117,7 @@ function zipButton() {
     btn.disabled = true;
     status.textContent = '';
     try {
-      const bytes = await downloadExamplesZip();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
-      a.download = EXAMPLES_ZIP;
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      saveBlob(new Blob([await downloadExamplesZip()], { type: 'application/zip' }), EXAMPLES_ZIP);
     } catch (e) {
       status.textContent = `Stažení se nepodařilo: ${e.message}`;
     } finally {
@@ -173,6 +196,7 @@ export function initOverview() {
   row.className = 'file-row';
   file.parentNode.insertBefore(row, file);
   row.append(file, btn);
+  if (!globalThis.RSTAT_OFFLINE) row.append(offlineButton());
   row.after(box);
   btn.addEventListener('click', () => {
     box.hidden = !box.hidden;

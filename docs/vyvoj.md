@@ -61,6 +61,7 @@ Dvoufaktorová ANOVA nemá jednu p-hodnotu: výsledek je v `tables` (tabulka ANO
 | `goals.test.js` | cíle `one`, `repeated` a `twoway` ve wizardu včetně chybných vstupů |
 | `examples.test.js` | každá metoda má vzorový soubor, wizard ji na něm nabídne bez výhrady, soubory jsou v cache `sw.js` |
 | `structure.test.js` | rozbor struktury souboru, proveditelné cíle, navržené sloupce |
+| `offline.test.js` | sestavení offline verze: převod modulů, bundle, jeden HTML soubor, ZIP |
 | `zip.test.js` | CRC32, zápis ZIP a balíček příkladů |
 | `print.test.js` | protokol pro tisk do PDF (A4) a vkládání `extraHtml` |
 
@@ -78,6 +79,16 @@ CI (`.github/workflows/ci.yml`) spouští `npm test` v Node.js 20 při každém 
    Přidejte vzorový soubor do `examples/` a záznam do `EXAMPLES` v `examples.js` (soubor, obor, popis, nastavení, `design`, případně `manual: true`, pokud wizard doporučí jinou metodu). Test `examples.test.js` jinak selže.
 6. Pokud je výsledek tabulkový, vraťte ho jako `report.postHoc`. Rozhraní ho vykreslí funkce `renderPostHoc`. Obecné tabulky patří do `report.tables`.
 7. Přidejte nové soubory (včetně vzorového CSV) do seznamu `ASSETS` v `sw.js` a zvyšte číslo verze cache.
+
+## Offline verze
+
+`node tools/build-offline.mjs` (`npm run build:offline`) vytvoří `dist/RStatistika.html` a `dist/RStatistika-offline.zip`. Skript:
+
+1. vloží CSS z `<link rel="stylesheet">` do `<style>`, ikonu jako data URI, odstraní manifest;
+2. převede moduly od `src/app.js` a `src/overview.js` na funkce v jednom klasickém `<script>` (`import { a, b as c } from` → čtení z registru `__m`, `export` → návratová hodnota). Podporuje jen tvary `import { … } from '…'` a `export function/const/let/class`; jiný tvar skončí chybou;
+3. vloží obsah vzorových souborů do `globalThis.RSTAT_EMBEDDED_EXAMPLES` (z `file://` nejde `fetch`) a nastaví `globalThis.RSTAT_OFFLINE = true` (skryje tlačítko stažení offline verze, service worker se registruje jen přes HTTP).
+
+ZIP obsahuje složku `RStatistika/` s `RStatistika.html`, `CTIMNE.txt`, `LICENSE`, `PRIKLADY.txt` a `examples/`. Workflow `pages.yml` ho sestaví při každém nasazení, takže odpovídá aktuální verzi. Složka `dist/` není v gitu.
 
 ## Známé nedostatky
 
