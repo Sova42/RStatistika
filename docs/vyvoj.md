@@ -58,6 +58,8 @@ Dvoufaktorová ANOVA nemá jednu p-hodnotu: výsledek je v `tables` (tabulka ANO
 | `variants.test.js` | Studentův t-test, Brown-Forsytheova ANOVA, Wilcoxonův test a jejich zapojení do wizardu |
 | `models.test.js` | jednovýběrový t-test, RM-ANOVA, Friedman, permutační test pro opakovaná měření, dvoufaktorová ANOVA |
 | `goals.test.js` | cíle `one`, `repeated` a `twoway` ve wizardu včetně chybných vstupů |
+| `examples.test.js` | každá metoda má vzorový soubor, wizard ji na něm nabídne bez výhrady, soubory jsou v cache `sw.js` |
+| `zip.test.js` | CRC32, zápis ZIP a balíček příkladů |
 | `print.test.js` | protokol pro tisk do PDF (A4) a vkládání `extraHtml` |
 
 Referenční hodnoty jsou v testech zapsané jako čísla s komentářem, ze kterého nástroje pocházejí. Při přidání metody je dobré spočítat referenci nezávisle (SciPy, statsmodels, R) a přidat i příklad z podkladů, pokud existuje.
@@ -71,8 +73,9 @@ CI (`.github/workflows/ci.yml`) spouští `npm test` v Node.js 20 při každém 
 3. Přidejte ji do `METHODS` v `methods.js` (id, název, popis). Podle potřeby upravte `autoMethod` (kdy je doporučená) a `cautionFor` (kdy je „s výhradou“).
 4. Zapojte ji do `analyze` ve `wizard.js` včetně krátkého odůvodnění (`recommendation.reason`) a případných upozornění.
 5. Doplňte řádek do `INFO` v `overview.js` (velikost vzorku, požadavky, vlastnosti), jinak se v přehledu metod nezobrazí.
+   Přidejte vzorový soubor do `examples/` a záznam do `EXAMPLES` v `examples.js` (soubor, obor, popis, nastavení, `design`, případně `manual: true`, pokud wizard doporučí jinou metodu). Test `examples.test.js` jinak selže.
 6. Pokud je výsledek tabulkový, vraťte ho jako `report.postHoc`. Rozhraní ho vykreslí funkce `renderPostHoc`. Obecné tabulky patří do `report.tables`.
-7. Přidejte nový soubor do seznamu `ASSETS` v `sw.js` a zvyšte číslo verze cache.
+7. Přidejte nové soubory (včetně vzorového CSV) do seznamu `ASSETS` v `sw.js` a zvyšte číslo verze cache.
 
 ## Známé nedostatky
 

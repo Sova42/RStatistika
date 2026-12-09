@@ -22,6 +22,7 @@ Vývojová verze 1.3.0 (`package.json`). Statistické jádro je pokryté automat
 - Post-hoc srovnání: Tukey HSD, Games-Howell, Dunnův test s Holmovou korekcí, u opakovaných měření párové testy s Holmovou korekcí.
 - Grafy (SVG, bez knihoven): bodový graf všech měření, boxplot, histogram s křivkou normálního rozdělení, Q-Q graf.
 - Protokol: export výsledků včetně grafů do samostatného HTML souboru a uložení do PDF přes tisk prohlížeče (A4).
+- Vzorové soubory CSV z optometrie a fotometrie pro každou metodu (složka `examples/`). V „Přehledu metod“ je název metody odkazem ke stažení souboru a pod ním je uvedené nastavení kroku 2. Tlačítko „Stáhnout všechny příklady (ZIP)“ stáhne všechny soubory i s popisem `PRIKLADY.txt`; ZIP se skládá v prohlížeči a funguje i offline.
 - Offline provoz přes service worker.
 
 ## Rychlý start
@@ -82,14 +83,16 @@ src/app.js            propojení rozhraní (načtení CSV, wizard, export)
 src/csv.js            parser CSV a detekce typů sloupců
 src/wizard.js         výběr metody a sestavení výsledku (analyze, suggestMethods)
 src/methods.js        nabídka metod pro každý cíl, doporučení a výhrady
-src/overview.js       přehled metod (tabulka)
+src/overview.js       přehled metod (tabulka s odkazy na příklady, stažení ZIP)
+src/examples.js       vzorový soubor a nastavení pro každou metodu
+src/zip.js            zápis ZIP archivu bez závislostí
 src/styles.css        styly (overview.css pro přehled metod)
 src/protocol.js       HTML tělo výsledku a protokol
 src/charts.js         grafy v SVG
 src/samples.js        výběr dat pro grafy podle cíle analýzy
 src/stats/            statistické metody (bez závislosti na DOM)
 test/                 automatické testy (node:test)
-examples/             ukázkové CSV soubory
+examples/             vzorové CSV soubory (optometrie, fotometrie), jeden pro každou metodu
 docs/                 dokumentace
 .github/workflows/    ci.yml (testy) a pages.yml (nasazení)
 LICENSE               GNU GPL v3
@@ -97,7 +100,7 @@ LICENSE               GNU GPL v3
 
 ## Nasazení
 
-Aplikaci na GitHub Pages nasazuje workflow `.github/workflows/pages.yml`. Při každém pushi do `main` spustí testy a pokud projdou, zkopíruje do `_site` jen `index.html`, `manifest.webmanifest`, `sw.js`, `LICENSE` a složky `icons` a `src`. V nastavení repozitáře musí být u Pages zvolený zdroj „GitHub Actions“. Při změně souborů aplikace je potřeba zvýšit číslo verze cache v `sw.js`, jinak prohlížeč může další dobu používat staré soubory.
+Aplikaci na GitHub Pages nasazuje workflow `.github/workflows/pages.yml`. Při každém pushi do `main` spustí testy a pokud projdou, zkopíruje do `_site` jen `index.html`, `manifest.webmanifest`, `sw.js`, `LICENSE` a složky `icons`, `src` a `examples`. V nastavení repozitáře musí být u Pages zvolený zdroj „GitHub Actions“. Při změně souborů aplikace je potřeba zvýšit číslo verze cache v `sw.js`, jinak prohlížeč může další dobu používat staré soubory.
 
 ## Omezení
 

@@ -3,3 +3,4 @@
 .overview-table { border-collapse: collapse; width: 100%; font-size: .9rem; }
 .overview-table th, .overview-table td { border: 1px solid #c8ccd0; padding: .35rem .5rem; text-align: left; vertical-align: top; }
 .overview-table th { background: #eef2f7; }
+.example-info { display: block; color: #57606a; margin-top: .2rem; }

@@ -1,4 +1,6 @@
 import { METHODS } from './methods.js';
+import { EXAMPLES, EXAMPLES_ZIP, exampleUrl, exampleFiles, examplesReadme, EXAMPLES_DIR, MANUAL } from './examples.js';
+import { makeZip } from './zip.js';
 
 const GOALS = {
   one: 'Jednovýběrový test',
@@ -43,6 +45,68 @@ function cell(tr, text, tag = 'td') {
   tr.append(c);
 }
 
+function methodCell(tr, m) {
+  const td = document.createElement('td');
+  const ex = EXAMPLES[m.id];
+  if (!ex) {
+    td.textContent = m.label;
+    tr.append(td);
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = exampleUrl(m.id);
+  a.download = ex.file;
+  a.textContent = m.label;
+  a.title = `Stáhnout vzorový soubor ${ex.file}`;
+  const info = document.createElement('small');
+  info.className = 'example-info';
+  info.textContent = `Příklad (${ex.field}): ${ex.title}. Nastavení: ${ex.setup}${ex.manual ? MANUAL : ''}.`;
+  td.append(a, info);
+  tr.append(td);
+}
+
+export async function downloadExamplesZip(fetchFn = fetch) {
+  const files = [{ name: 'PRIKLADY.txt', data: examplesReadme() }];
+  for (const f of exampleFiles()) {
+    const res = await fetchFn(EXAMPLES_DIR + f);
+    if (!res.ok) throw new Error(`Soubor ${f} se nepodařilo načíst.`);
+    files.push({ name: f, data: new Uint8Array(await res.arrayBuffer()) });
+  }
+  return makeZip(files);
+}
+
+function zipButton() {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.id = 'examples-zip';
+  btn.textContent = 'Stáhnout všechny příklady (ZIP)';
+  const status = document.createElement('span');
+  status.className = 'hint';
+  status.setAttribute('role', 'status');
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    status.textContent = '';
+    try {
+      const bytes = await downloadExamplesZip();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
+      a.download = EXAMPLES_ZIP;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch (e) {
+      status.textContent = `Stažení se nepodařilo: ${e.message}`;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  const row = document.createElement('p');
+  row.className = 'file-row';
+  row.append(btn, status);
+  return row;
+}
+
 function buildTable(group) {
   const table = document.createElement('table');
   table.className = 'overview-table';
@@ -57,7 +121,7 @@ function buildTable(group) {
       if (!info || info[0] !== group) continue;
       const tr = document.createElement('tr');
       cell(tr, GOALS[goal] || goal);
-      cell(tr, m.label);
+      methodCell(tr, m);
       cell(tr, info[1]);
       cell(tr, info[2]);
       tbody.append(tr);
@@ -73,7 +137,10 @@ export function buildOverview() {
   box.hidden = true;
   const h = document.createElement('h3');
   h.textContent = 'Přehled implementovaných metod';
-  box.append(h);
+  const intro = document.createElement('p');
+  intro.className = 'hint';
+  intro.textContent = 'Název metody je odkaz na vzorový soubor CSV z optometrie nebo fotometrie, na kterém lze metodu vyzkoušet. Soubor stáhněte, načtěte v kroku 1 a v kroku 2 zvolte nastavení uvedené pod názvem metody. Všechny příklady i s popisem nastavení stáhnete najednou tlačítkem níže.';
+  box.append(h, intro, zipButton());
   for (const g of ['small', 'large']) {
     const h4 = document.createElement('h4');
     h4.textContent = SIZE[g].title;
@@ -118,4 +185,4 @@ export function initOverview() {
   });
 }
 
-initOverview();
+if (typeof document !== 'undefined') initOverview();

@@ -37,6 +37,8 @@ Pracovní poznámky: poznatky o aplikaci, nalezené chyby, úkoly a postup jejic
 
 ## Úkoly
 
+- GitHub Actions hlásí zastaralé akce pro Node.js 20 (`actions/checkout@v4`, `setup-node@v4` aj.): aktualizovat akce a CI na novější Node.
+- `npm test` (`node --test test/`) na Windows s Node 22 nenajde testy, funguje `node --test test/*.test.js`. V CI (Linux, Node 20) projde.
 1. **Offline konverze:** zvolit způsob a připravit sestavení.
    - Varianta A: obal (Capacitor pro Android a iOS, Tauri nebo Electron pro desktop), který servíruje soubory přes vlastní protokol.
    - Varianta B: skript, který sloučí aplikaci do jednoho HTML souboru s vloženými skripty a CSS. Pak funguje i otevření z disku (`file://`) bez serveru.
@@ -46,5 +48,6 @@ Pracovní poznámky: poznatky o aplikaci, nalezené chyby, úkoly a postup jejic
 
 ## Postup řešení (log)
 
+- **2026-12-09:** Přehled metod: název každé z 20 metod odkazuje na vzorový CSV (10 optometrie, 10 fotometrie), pod názvem je popis a nastavení kroku 2. Tlačítko „Stáhnout všechny příklady (ZIP)“ (vlastní zápis ZIP v `src/zip.js`, funguje offline). 16 nových souborů vygenerováno skriptem (NumPy, SciPy) s kontrolou normality, shody rozptylů a Dean-Dixonova testu; 4 stávající příklady využity. U `wilcoxon1`, `student`, `wilcoxon` a `bfanova` wizard doporučí jinou metodu, popis to uvádí. Příklady jsou v cache `sw.js` (v18) a v nasazení (`pages.yml`). Testy 123/123 (lokálně přenosný Node 22).
 - **2026-12-09:** Opraveny chyby 2–5 a 8: README, `docs/vyvoj.md`, `docs/PLAN.md`, `docs/STRUKTURA.md` a `docs/metody.md` odpovídají kódu, `docs/README.md` odkazuje na všechny dokumenty. Text v přehledu metod opraven, `sw.js` cache v17. Testy lokálně nespuštěny (chybí Node.js), změna v kódu je jen v textovém řetězci, který žádný test nekontroluje.
 - **2026-12-09:** Repo naklonováno. Kolize `METODY.md` a `metody.md` vyřešena sloučením (chyba 1), odkazy upraveny v `docs/STRUKTURA.md` a `docs/README.md`. Prošel jsem obsah repozitáře a sepsal poznatky, chyby a úkoly do tohoto souboru.

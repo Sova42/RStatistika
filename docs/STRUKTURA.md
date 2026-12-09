@@ -8,7 +8,9 @@ RStatistika/
   icons/                  ikony PWA (PNG, SVG, maskable, apple-touch)
   src/
     app.js                rozhraní: načtení CSV, formulář, výsledek, export
-    overview.js           přehled metod (tabulka), overview.css
+    overview.js           přehled metod (tabulka s odkazy na příklady, ZIP), overview.css
+    examples.js           vzorové soubory a nastavení pro jednotlivé metody
+    zip.js                zápis ZIP archivu (bez komprese, bez závislostí)
     styles.css            styly
     csv.js                parser CSV, detekce oddělovače, desetinné čárky a typů sloupců
     wizard.js             cíle analýzy, suggestMethods, analyze
@@ -30,7 +32,7 @@ RStatistika/
       dunn.js             Dunnův test, Holmova korekce
       models.js           jednovýběrový t, RM-ANOVA, Friedman, permutační RM, dvoufaktorová ANOVA
   test/                   automatické testy (node:test), popis v vyvoj.md
-  examples/               ukázkové CSV soubory
+  examples/               vzorové CSV soubory, jeden pro každou metodu (optometrie, fotometrie)
   docs/                   metody.md, vyvoj.md, PLAN.md, STRUKTURA.md, Continue.md
   .github/workflows/      ci.yml (testy), pages.yml (nasazení na GitHub Pages)
 ```
