@@ -11,7 +11,7 @@ Metodika vychází z výukových materiálů (předmět Metody měření, UP Olo
 
 ## Stav
 
-Vývojová verze 1.3.0 (`package.json`). Statistické jádro je pokryté automatickými testy, které porovnávají výsledky se SciPy a statsmodels a s příklady z podkladů. Uživatelské rozhraní zatím neprošlo systémovým ručním testováním v prohlížečích na všech platformách. PWA má ikony (PNG a SVG) a je nasazená na GitHub Pages.
+Verze 1.5.0 (`package.json`, `src/version.js`). Statistické jádro je pokryté automatickými testy, které porovnávají výsledky se SciPy a statsmodels a s příklady z podkladů. Online i offline verze jsou ručně ověřené na Windows, macOS, Linuxu a Androidu; iOS zatím ověřen nebyl. PWA má ikony (PNG a SVG) a je nasazená na GitHub Pages.
 
 ## Funkce
 
@@ -39,7 +39,7 @@ python -m http.server 8000
 
 Poté otevřete `http://localhost:8000`, nahrajte CSV, zvolte cíl analýzy a sloupce a klikněte na „Vyhodnotit“.
 
-Testy (Node.js 20 nebo novější, bez závislostí):
+Testy (Node.js 22 nebo novější, bez závislostí; běží na Windows, Linuxu i macOS):
 
 ```
 npm test

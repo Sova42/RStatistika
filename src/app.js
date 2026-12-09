@@ -7,10 +7,12 @@ import { renderCharts } from './charts.js';
 import { renderPostHoc } from './stats/posthoc.js';
 import { feasibleGoals, REQUIREMENTS, requirementExample } from './structure.js';
 import { exampleHref } from './examples.js';
+import { VERSION } from './version.js';
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
 
 const $ = id => document.getElementById(id);
+if ($('app-version')) $('app-version').textContent = `Verze ${VERSION}.`;
 const fmt = v => (Number.isFinite(v) ? v.toLocaleString('cs-CZ', { maximumFractionDigits: 4 }) : '-');
 let ds = null, fileName = '', lastReport = null, lastExtra = '', printFrame = null;
 let userMethod = null, othersOpen = false, suggestion = null, colInputs = [];

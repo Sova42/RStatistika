@@ -67,7 +67,9 @@ Dvoufaktorová ANOVA nemá jednu p-hodnotu: výsledek je v `tables` (tabulka ANO
 
 Referenční hodnoty jsou v testech zapsané jako čísla s komentářem, ze kterého nástroje pocházejí. Při přidání metody je dobré spočítat referenci nezávisle (SciPy, statsmodels, R) a přidat i příklad z podkladů, pokud existuje.
 
-CI (`.github/workflows/ci.yml`) spouští `npm test` v Node.js 20 při každém pushi a pull requestu.
+CI (`.github/workflows/ci.yml`) spouští `npm test` a sestavení offline verze na Ubuntu a Windows v Node.js 22, 24 a 26 při každém pushi a pull requestu. Nasazení (`pages.yml`) běží v Node.js 24. `npm test` používá vzor `"test/*.test.js"` (Node ≥ 22); dřívější `node --test test/` na Windows testy nenašel.
+
+Verze je v `package.json` a `src/version.js` (zobrazuje se v záhlaví); test hlídá, že se shodují.
 
 ## Přidání nové metody
 

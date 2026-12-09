@@ -33,7 +33,7 @@ test('vložené vzorové soubory (offline verze): odkaz na blob a čtení bez s�
 test('vzorové soubory jsou v offline cache service workeru', () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   for (const f of exampleFiles()) assert.ok(sw.includes(`'${EXAMPLES_DIR}${f}'`), f);
-  assert.ok(sw.includes("'src/examples.js'") && sw.includes("'src/zip.js'") && sw.includes("'src/structure.js'"));
+  assert.ok(sw.includes("'src/examples.js'") && sw.includes("'src/zip.js'") && sw.includes("'src/structure.js'") && sw.includes("'src/version.js'"));
 });
 
 for (const [id, ex] of Object.entries(EXAMPLES)) {

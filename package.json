@@ -1,12 +1,15 @@
 {
   "name": "rstatistika",
-  "version": "1.3.0",
+  "version": "1.5.0",
   "private": true,
   "type": "module",
   "license": "GPL-3.0-only",
   "author": "Sova42 (Owl42)",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "test": "node --test test/",
+    "test": "node --test \"test/*.test.js\"",
     "build:offline": "node tools/build-offline.mjs"
   }
 }

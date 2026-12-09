@@ -68,7 +68,7 @@ export function buildOfflineHtml({ version = JSON.parse(read('package.json')).ve
   if ((html.match(scriptTags) || []).length !== ENTRIES.length) throw new Error('index.html: nečekaný počet skriptů');
   html = html.replace(scriptTags, '').replace('</body>', () => `${script}\n</body>`);
   const stamp = date.toISOString().slice(0, 10);
-  html = html.replace('</header>', `<p class="about">Offline verze ${version} (${stamp}), funguje bez připojení k internetu.</p>\n</header>`);
+  html = html.replace('</header>', `<p class="about">Offline verze sestavená ${stamp}, funguje bez připojení k internetu.</p>\n</header>`);
   return html;
 }
 

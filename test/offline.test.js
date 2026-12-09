@@ -6,6 +6,11 @@ import { exampleFiles, EXAMPLES_DIR } from '../src/examples.js';
 
 const date = new Date(2026, 11, 9);
 
+test('verze v aplikaci odpovídá package.json', async () => {
+  const { VERSION } = await import('../src/version.js');
+  assert.equal(VERSION, JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version);
+});
+
 test('transformModule: importy, aliasy a exporty', () => {
   const { deps, body } = transformModule('src/stats/x.js', "import { a, b as c } from '../y.js';\nexport const k = 1;\nexport function f() { return a + c; }\nexport async function g() {}\nconst h = 2;\n");
   assert.deepEqual(deps, ['src/y.js']);
@@ -31,7 +36,7 @@ test('offline HTML: jeden soubor bez odkazů na další soubory, se vzorovými d
   assert.match(html, /<link rel="icon" href="data:image\/svg\+xml;base64,/);
   assert.equal(html.split('</script>').length, 2, 'právě jedna značka script');
   assert.match(html, /globalThis\.RSTAT_OFFLINE = true/);
-  assert.match(html, /Offline verze 9\.9\.9 \(2026-12-0\d\)/);
+  assert.match(html, /Offline verze sestavená 2026-12-0\d/);
   assert.match(html, /Autor: Zdeněk Řehoř/);
   for (const f of exampleFiles()) assert.ok(html.includes(JSON.stringify(f)), f);
   const script = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));

@@ -7,7 +7,7 @@ Pracovní poznámky: poznatky o aplikaci, nalezené chyby, úkoly a postup jejic
 - Webová aplikace provozovatelná na Windows, Linuxu, macOS, Androidu i iOS.
 - Po konverzi musí jít provozovat offline.
 
-## Aktuální stav (2026-12-09, verze 1.3.0)
+## Aktuální stav (2026-12-09, verze 1.5.0)
 
 - **Online:** https://sova42.github.io/RStatistika/ (GitHub Pages, cache `sw.js` v20). Uživatel ověřil, že vše funguje, včetně stažení offline verze.
 - **Offline verze:** https://sova42.github.io/RStatistika/RStatistika-offline.zip, sestavuje se při každém nasazení (`tools/build-offline.mjs`).
@@ -19,7 +19,7 @@ Pracovní poznámky: poznatky o aplikaci, nalezené chyby, úkoly a postup jejic
 - **Instalovatelnost:** `manifest.webmanifest` (režim `standalone`), ikony PNG, SVG, maskable a `apple-touch-icon`.
 - **Offline (PWA):** `sw.js` (nejdřív síť, při výpadku cache) předem ukládá `index.html`, manifest, ikony, všechny soubory ze `src/` a vzorové CSV. Test `examples.test.js` hlídá, že vzorové soubory a nové moduly jsou v `ASSETS`. Při změně souborů aplikace je nutné zvýšit verzi cache.
 - **Offline verze (jeden HTML):** `tools/build-offline.mjs` převede moduly na funkce v jednom `<script>`, vloží CSS, ikonu a obsah vzorových souborů. Podporuje jen tvary `import { … } from '…'` a `export function/const/let/class`; jiný tvar v `src/` sestavení zastaví chybou. Funguje z `file://`.
-- **Nasazení:** `.github/workflows/pages.yml` spustí testy, sestaví offline ZIP a nasadí `index.html`, manifest, `sw.js`, `LICENSE`, `icons/`, `src/`, `examples/` a `RStatistika-offline.zip`. `ci.yml` spouští `npm test` (Node 20).
+- **Nasazení:** `.github/workflows/pages.yml` spustí testy, sestaví offline ZIP a nasadí `index.html`, manifest, `sw.js`, `LICENSE`, `icons/`, `src/`, `examples/` a `RStatistika-offline.zip`. `ci.yml` spouští `npm test` a sestavení offline verze na Ubuntu a Windows v Node 22, 24 a 26; nasazení běží v Node 24.
 - **Postup v aplikaci:** načtení CSV (`csv.js`) → rozbor struktury souboru (`structure.js`: proveditelné cíle, předvýběr sloupců, nápověda k nevhodnému cíli) → wizard (`wizard.js`, `methods.js`) doporučí metodu, lze zvolit jinou → výsledek, grafy v SVG (`charts.js`) a protokol (`protocol.js`) jako HTML nebo PDF tiskem.
 - **Přehled metod** (`overview.js`): tabulka 20 metod, název odkazuje na vzorový CSV (`examples.js`, 10 optometrie, 10 fotometrie), ZIP všech příkladů (`zip.js`), tlačítko „Stáhnout offline verzi“.
 - **Cíle analýzy (7):** popis dat, jednovýběrový test, dvě nezávislé skupiny, párové srovnání, tři a více skupin, opakovaná měření, dvoufaktorová ANOVA.
@@ -37,21 +37,20 @@ Pracovní poznámky: poznatky o aplikaci, nalezené chyby, úkoly a postup jejic
 | 3 | vyřešeno | `docs/vyvoj.md` je zastaralý: uvádí 4 cíle (`describe`, `two`, `paired`, `multi`) a 6 testovacích souborů. Ve skutečnosti je 7 cílů a 11 testovacích souborů. Doplněny cíle a položky `design`, `suggestMethods`, `methodChoice`, `tables`, všechny testovací soubory a kroky pro `methods.js` a `overview.js`. |
 | 4 | vyřešeno | README v sekci Funkce uvádí „čtyři typy úloh“ a v sekci Omezení tvrdí, že chybí ANOVA s opakovaným měřením a Friedmanův test. Obojí je v `src/stats/models.js`. README opraveno: 7 cílů, všechny testy, tabulka wizardu pro všechny cíle, omezení (PDF jen tiskem, `file://`). |
 | 5 | vyřešeno | `docs/metody.md` popisuje jen původní 4 cíle. Chybí jednovýběrové testy, opakovaná měření, dvoufaktorová ANOVA, Brown-Forsytheova ANOVA, Studentův t-test a Wilcoxonův test. Doplněno včetně post-hoc u opakovaných měření, velikostí efektu a referencí ověření. |
-| 6 | ověřit | Čísla verzí: commit „Verze 0.3.0“ (2026-12-01), pak skok na 1.3.0 (2026-12-06, `package.json`), přitom README psalo „Vývojová verze (etapa 2)“ a `PLAN.md` plánuje release 1.0 až na konci. README teď uvádí 1.3.0 podle `package.json`. Zda měla být verze 0.4.0, musí rozhodnout autor. |
+| 6 | vyřešeno | Čísla verzí: commit „Verze 0.3.0“ (2026-12-01), pak skok na 1.3.0 (2026-12-06, `package.json`), přitom README psalo „Vývojová verze (etapa 2)“ a `PLAN.md` plánuje release 1.0 až na konci. README teď uvádí 1.3.0 podle `package.json`. Autor rozhodl: verze 1.5.0 (`package.json`, `src/version.js`, zobrazuje se v záhlaví). |
 | 7 | ověřit | Podklady se rozcházejí: katalog uvádí MM_1.6 a MM_1.7 „načteny jen částečně“, wizard uvádí MM_1.5 a 1.7 „nepodařilo načíst“. Podklady nejsou v repozitáři, bez nich nelze rozhodnout. |
 | 8 | vyřešeno | Přehled metod (`overview.js`) u permutačního F-testu uváděl „post-hoc s Holmovou korekcí“, wizard ale po něm počítá Tukey HSD, při nevyvážených skupinách Games-Howell. Text opraven, cache v `sw.js` zvýšena na v17. |
 
 ## Úkoly
 
-1. Ověřit otevření offline `RStatistika.html` z disku na Androidu a iOS (mobilní prohlížeče místní soubory často neotevírají). Případně balení přes Capacitor (Android, iOS) nebo Tauri/Electron (desktop).
-2. Rozhodnout s autorem verzi (chyba 6) a ověřit podklady MM_1.5–1.7 (chyba 7).
-3. GitHub Actions hlásí zastaralé akce pro Node.js 20 (`actions/checkout@v4`, `setup-node@v4` aj.): aktualizovat akce a CI na novější Node.
-4. `npm test` (`node --test test/`) na Windows s Node 22 nenajde testy, funguje `node --test test/*.test.js`. V CI (Linux, Node 20) projde; zvážit změnu skriptu.
-5. Ručně otestovat rozhraní v prohlížečích na všech platformách.
-6. Doplnit chybějící metody podle katalogu v `docs/metody.md` (bootstrap, Bayes, Fisherův exaktní test aj.).
+1. Ověřit offline i online verzi na iOS (Windows, macOS, Linux a Android ověřil autor 2026-12-09).
+2. Ověřit podklady MM_1.5–1.7 (chyba 7).
+3. Doplnit chybějící metody podle katalogu v `docs/metody.md` (bootstrap, Bayes, Fisherův exaktní test aj.). Rozpracováno, viz log.
+4. Případně balení přes Capacitor (Android, iOS) nebo Tauri/Electron (desktop), pokud bude potřeba aplikace z obchodu nebo bez prohlížeče.
 
 ## Postup řešení (log)
 
+- **2026-12-09:** Autor ověřil aplikaci na Windows, macOS, Androidu a Linuxu. Verze 1.5.0 (`src/version.js`, v záhlaví). GitHub Actions: `checkout@v7`, `setup-node@v7`, `configure-pages@v6`, `upload-pages-artifact@v5`, `deploy-pages@v5` (běží na Node 24); CI matice Ubuntu + Windows × Node 22, 24, 26. `npm test` opraven na `node --test "test/*.test.js"` (na Windows dřív testy nenašel), `engines.node >= 22`. `sw.js` v21.
 - **2026-12-09:** Uživatel ověřil nasazenou verzi: vše funguje, včetně tlačítka „Stáhnout offline verzi“. Aktualizován stav a seznam úkolů v tomto souboru.
 - **2026-12-09:** Offline verze (úkol 1, varianta B): `tools/build-offline.mjs` sestaví jeden `RStatistika.html` (styly, 23 modulů, vzorové soubory uvnitř) a ZIP s návodem, licencí a příklady. Ověřeno v Edge z `file://`: načtení souboru, rozbor, ANOVA, post-hoc, grafy. Tlačítko „Stáhnout offline verzi“ vedle „Přehled metod“ (běžné stažení odkazem; `fetch` souboru .zip na tomto počítači blokuje bezpečnostní software, jiné typy souborů projdou). ZIP se sestavuje v `pages.yml`. V záhlaví informace o programu a autorovi. `sw.js` v20, testy 138/138.
 - **2026-12-09:** Krok 1: pod přehledem souboru seznam proveditelných a neproveditelných cílů s konkrétními sloupci a důvody (`src/structure.js`). Krok 2: při nevhodném cíli žlutý rámeček s potřebnou strukturou, ukázkou hlavičky a vzorovým souborem; při vhodném cíli skrytý. Po volbě cíle se předvyberou vhodné sloupce (dřív zůstaly první sloupce a hned se ukázala chyba). Přehled v kroku 1 zarovnán do sloupců (dřív tabulátory, hlavička neseděla nad hodnotami). `sw.js` v19, testy 133/133, ověřeno snímky z Edge (headless).
