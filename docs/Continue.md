@@ -9,9 +9,9 @@ Pracovní poznámky: poznatky o aplikaci, nalezené chyby, úkoly a postup jejic
 
 ## Aktuální stav (2026-12-09, verze 1.5.0)
 
-- **Online:** https://sova42.github.io/RStatistika/ (GitHub Pages, cache `sw.js` v20). Uživatel ověřil, že vše funguje, včetně stažení offline verze.
+- **Online:** https://sova42.github.io/RStatistika/ (GitHub Pages, cache `sw.js` v22). Autor ověřil na Windows, macOS, Linuxu a Androidu.
 - **Offline verze:** https://sova42.github.io/RStatistika/RStatistika-offline.zip, sestavuje se při každém nasazení (`tools/build-offline.mjs`).
-- **Poslední commit:** `93651d5` na `main`, CI i nasazení úspěšné. Testy 138/138.
+- **Poslední funkční změna:** `f914229` na `main` (nové metody), CI (Ubuntu a Windows × Node 22, 24, 26) i nasazení úspěšné. Testy 157/157.
 
 ## Poznatky o aplikaci
 
