@@ -9,18 +9,19 @@ Metodika vychází z výukových materiálů (předmět Metody měření, UP Olo
 
 ## Stav
 
-Vývojová verze (etapa 2). Statistické jádro je pokryté automatickými testy, které porovnávají výsledky se SciPy a statsmodels a s příklady z podkladů. Uživatelské rozhraní zatím neprošlo systémovým ručním testováním v prohlížečích na všech platformách. PWA má ikony (PNG a SVG) a je nasazená na GitHub Pages.
+Vývojová verze 1.3.0 (`package.json`). Statistické jádro je pokryté automatickými testy, které porovnávají výsledky se SciPy a statsmodels a s příklady z podkladů. Uživatelské rozhraní zatím neprošlo systémovým ručním testováním v prohlížečích na všech platformách. PWA má ikony (PNG a SVG) a je nasazená na GitHub Pages.
 
 ## Funkce
 
 - Import CSV: automatická detekce oddělovače (`;`, tabulátor, `,`, `|`), desetinné čárky nebo tečky, uvozovek a BOM. Chybějící hodnoty (`NA`, `NaN`, prázdné pole) se počítají zvlášť.
 - Popisná statistika: n, průměr, SD, minimum, kvartily, medián, maximum.
-- Čtyři typy úloh: popis dat, dvě nezávislé skupiny, párové srovnání, tři a více skupin.
-- Kontrola předpokladů: Shapiro-Wilk, Levene, Dean-Dixonův Q-test na odlehlé hodnoty (n = 4–9).
-- Testy: Welchův a párový t-test, Mann-Whitney, jednofaktorová a Welchova ANOVA, Kruskal-Wallis, exaktní permutační testy pro malé vzorky.
-- Post-hoc srovnání: Tukey HSD, Games-Howell, Dunnův test s Holmovou korekcí.
+- Sedm cílů analýzy: popis dat, jednovýběrový test (proti referenční hodnotě μ0), dvě nezávislé skupiny, párové srovnání, tři a více skupin, opakovaná měření (3 a více měření téhož subjektu), dvoufaktorové srovnání.
+- Doporučená metoda je předvybraná, uživatel může zvolit jinou z nabídky „Ostatní metody“. Metody, které porušují některý předpoklad, jsou označené „s výhradou“. Tlačítko „Přehled metod“ zobrazí tabulku všech metod.
+- Kontrola předpokladů: Shapiro-Wilk (u opakovaných měření a dvoufaktorové ANOVA na reziduích), Levene, Greenhouse-Geisserovo ε pro sféricitu, Dean-Dixonův Q-test na odlehlé hodnoty (n = 4–9).
+- Testy: jednovýběrový, Welchův, Studentův a párový t-test, Mann-Whitney, Wilcoxonův test (jednovýběrový a párový), jednofaktorová ANOVA (Fisher, Welch, Brown-Forsythe), Kruskal-Wallis, ANOVA pro opakovaná měření s korekcí Greenhouse-Geisser, Friedmanův test, dvoufaktorová ANOVA (s interakcí i bez ní, součty čtverců typu III), exaktní permutační testy pro malé vzorky.
+- Post-hoc srovnání: Tukey HSD, Games-Howell, Dunnův test s Holmovou korekcí, u opakovaných měření párové testy s Holmovou korekcí.
 - Grafy (SVG, bez knihoven): bodový graf všech měření, boxplot, histogram s křivkou normálního rozdělení, Q-Q graf.
-- Protokol: export výsledků včetně grafů do samostatného HTML souboru.
+- Protokol: export výsledků včetně grafů do samostatného HTML souboru a uložení do PDF přes tisk prohlížeče (A4).
 - Offline provoz přes service worker.
 
 ## Rychlý start
@@ -55,15 +56,19 @@ Pro párové srovnání jsou potřeba dva číselné sloupce (např. `vsede;vlez
 
 ## Jak wizard volí metodu
 
-Malý vzorek znamená, že alespoň jedna skupina (u párů počet párů) má méně než 10 měření.
+Malý vzorek znamená, že má méně než 10 měření: alespoň jedna skupina, jednovýběrový soubor, počet párů, počet osob (opakovaná měření) nebo celkový počet měření (dvoufaktorová ANOVA).
 
 | Úloha | Malý vzorek (n < 10) | n ≥ 10, normalita nezamítnuta | n ≥ 10, normalita zamítnuta |
 |---|---|---|---|
+| Jednovýběrový test | permutační test se změnou znamének | jednovýběrový t-test | permutační test se změnou znamének |
 | Dvě nezávislé skupiny | exaktní permutační test | Welchův t-test | Mann-Whitney |
 | Párové srovnání | permutační test se změnou znamének | párový t-test | permutační test se změnou znamének |
 | Tři a více skupin | permutační F-test | ANOVA, při nestejných rozptylech Welchova ANOVA | Kruskal-Wallis |
+| Opakovaná měření | permutační test pro opakovaná měření | RM-ANOVA s korekcí Greenhouse-Geisser | Friedmanův test |
 
-Po významném výsledku u tří a více skupin se automaticky zobrazí post-hoc srovnání: Tukey HSD (vyvážené skupiny, shodné rozptyly), Games-Howell (nestejná n nebo rozptyly) nebo Dunnův test (po Kruskal-Wallisově testu). Při n < 10 wizard test normality záměrně vynechá, protože má velmi nízkou sílu (MM_1.9). Podrobnosti jsou v [docs/metody.md](docs/metody.md).
+U dvoufaktorového srovnání rozhoduje jen to, zda jsou v každé kombinaci úrovní faktorů alespoň 2 měření. Pokud ano, wizard doporučí model s interakcí, jinak model bez interakce.
+
+Po významném výsledku u tří a více skupin se automaticky zobrazí post-hoc srovnání: Tukey HSD (vyvážené skupiny, shodné rozptyly, i po permutačním F-testu), Games-Howell (nestejná n nebo rozptyly, po Welchově nebo Brown-Forsytheově ANOVA) nebo Dunnův test (po Kruskal-Wallisově testu). U opakovaných měření se porovnají všechny dvojice měření párovými testy s Holmovou korekcí. Při n < 10 wizard test normality záměrně vynechá, protože má velmi nízkou sílu (MM_1.9). Podrobnosti jsou v [docs/metody.md](docs/metody.md).
 
 ## Struktura repozitáře
 
@@ -75,12 +80,16 @@ icons/                ikony PWA (PNG a SVG)
 package.json          skript npm test
 src/app.js            propojení rozhraní (načtení CSV, wizard, export)
 src/csv.js            parser CSV a detekce typů sloupců
-src/wizard.js         výběr metody a sestavení výsledku (analyze)
+src/wizard.js         výběr metody a sestavení výsledku (analyze, suggestMethods)
+src/methods.js        nabídka metod pro každý cíl, doporučení a výhrady
+src/overview.js       přehled metod (tabulka)
+src/styles.css        styly (overview.css pro přehled metod)
 src/protocol.js       HTML tělo výsledku a protokol
 src/charts.js         grafy v SVG
 src/samples.js        výběr dat pro grafy podle cíle analýzy
 src/stats/            statistické metody (bez závislosti na DOM)
 test/                 automatické testy (node:test)
+examples/             ukázkové CSV soubory
 docs/                 dokumentace
 .github/workflows/    ci.yml (testy) a pages.yml (nasazení)
 LICENSE               GNU GPL v3
@@ -97,7 +106,10 @@ Aplikaci na GitHub Pages nasazuje workflow `.github/workflows/pages.yml`. Při k
 - Dean-Dixonův test má kritické hodnoty jen pro n = 4–9 a α = 0,05.
 - Tukey a Games-Howell předpokládají přibližnou normalitu, kterou lze při n < 10 těžko ověřit.
 - Nezávislost měření (např. obě oči jednoho pacienta) aplikace nemůže zkontrolovat, plyne z designu studie.
-- Chybí: PDF export, ANOVA s opakovaným měřením a Friedmanův test, bootstrap, Bayesovské metody a Fisherův exaktní test (zmiňované v podkladech MM_1.8 a MM_1.9).
+- PDF vzniká jen tiskem z prohlížeče, přímý export do souboru PDF chybí.
+- Dvoufaktorová ANOVA nemá post-hoc srovnání úrovní faktorů ani neparametrickou alternativu.
+- Chybí: bootstrap, Bayesovské metody a Fisherův exaktní test (zmiňované v podkladech MM_1.8 a MM_1.9). Úplný plánovaný rozsah je v [docs/metody.md](docs/metody.md).
+- Aplikace nefunguje otevřením `index.html` z disku (`file://`), protože ES moduly a service worker vyžadují HTTP. Offline provoz zajišťuje service worker po prvním načtení přes HTTP.
 
 ## Licence
 

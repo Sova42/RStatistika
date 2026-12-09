@@ -27,22 +27,24 @@ Pracovní poznámky: poznatky o aplikaci, nalezené chyby, úkoly a postup jejic
 | # | Stav | Popis |
 |---|---|---|
 | 1 | vyřešeno | V repu byly `docs/METODY.md` a `docs/metody.md`, které na Windows a macOS kolidují. Sloučeny do `docs/metody.md` (zdroje pravidel, implementované metody, ověření, plánovaný rozsah). |
-| 2 | otevřeno | `PLAN.md` a `STRUKTURA.md` popisují neexistující architekturu (TypeScript, Vite, Web Worker, IndexedDB, složky `core/`, `methods/`, `public/`). Skutečná aplikace je plain JS bez sestavení. |
-| 3 | otevřeno | `docs/vyvoj.md` je zastaralý: uvádí 4 cíle (`describe`, `two`, `paired`, `multi`) a 6 testovacích souborů. Ve skutečnosti je 7 cílů a 11 testovacích souborů. |
-| 4 | otevřeno | README v sekci Funkce uvádí „čtyři typy úloh“ a v sekci Omezení tvrdí, že chybí ANOVA s opakovaným měřením a Friedmanův test. Obojí je v `src/stats/models.js`. |
-| 5 | otevřeno | `docs/metody.md` popisuje jen původní 4 cíle. Chybí jednovýběrové testy, opakovaná měření, dvoufaktorová ANOVA, Brown-Forsytheova ANOVA, Studentův t-test a Wilcoxonův test. |
-| 6 | otevřeno | Čísla verzí nesedí: commit „Verze 0.3.0“ a `package.json` 1.3.0. |
-| 7 | ověřit | Podklady se rozcházejí: katalog uvádí MM_1.6 a MM_1.7 „načteny jen částečně“, wizard uvádí MM_1.5 a 1.7 „nepodařilo načíst“. |
+| 2 | vyřešeno | `PLAN.md` a `STRUKTURA.md` popisují neexistující architekturu (TypeScript, Vite, Web Worker, IndexedDB, složky `core/`, `methods/`, `public/`). Skutečná aplikace je plain JS bez sestavení. Oba soubory přepsány podle skutečného stavu, `PLAN.md` má u etap stav. |
+| 3 | vyřešeno | `docs/vyvoj.md` je zastaralý: uvádí 4 cíle (`describe`, `two`, `paired`, `multi`) a 6 testovacích souborů. Ve skutečnosti je 7 cílů a 11 testovacích souborů. Doplněny cíle a položky `design`, `suggestMethods`, `methodChoice`, `tables`, všechny testovací soubory a kroky pro `methods.js` a `overview.js`. |
+| 4 | vyřešeno | README v sekci Funkce uvádí „čtyři typy úloh“ a v sekci Omezení tvrdí, že chybí ANOVA s opakovaným měřením a Friedmanův test. Obojí je v `src/stats/models.js`. README opraveno: 7 cílů, všechny testy, tabulka wizardu pro všechny cíle, omezení (PDF jen tiskem, `file://`). |
+| 5 | vyřešeno | `docs/metody.md` popisuje jen původní 4 cíle. Chybí jednovýběrové testy, opakovaná měření, dvoufaktorová ANOVA, Brown-Forsytheova ANOVA, Studentův t-test a Wilcoxonův test. Doplněno včetně post-hoc u opakovaných měření, velikostí efektu a referencí ověření. |
+| 6 | ověřit | Čísla verzí: commit „Verze 0.3.0“ (2026-12-01), pak skok na 1.3.0 (2026-12-06, `package.json`), přitom README psalo „Vývojová verze (etapa 2)“ a `PLAN.md` plánuje release 1.0 až na konci. README teď uvádí 1.3.0 podle `package.json`. Zda měla být verze 0.4.0, musí rozhodnout autor. |
+| 7 | ověřit | Podklady se rozcházejí: katalog uvádí MM_1.6 a MM_1.7 „načteny jen částečně“, wizard uvádí MM_1.5 a 1.7 „nepodařilo načíst“. Podklady nejsou v repozitáři, bez nich nelze rozhodnout. |
+| 8 | vyřešeno | Přehled metod (`overview.js`) u permutačního F-testu uváděl „post-hoc s Holmovou korekcí“, wizard ale po něm počítá Tukey HSD, při nevyvážených skupinách Games-Howell. Text opraven, cache v `sw.js` zvýšena na v17. |
 
 ## Úkoly
 
 1. **Offline konverze:** zvolit způsob a připravit sestavení.
    - Varianta A: obal (Capacitor pro Android a iOS, Tauri nebo Electron pro desktop), který servíruje soubory přes vlastní protokol.
    - Varianta B: skript, který sloučí aplikaci do jednoho HTML souboru s vloženými skripty a CSS. Pak funguje i otevření z disku (`file://`) bez serveru.
-2. Sjednotit dokumentaci se skutečným stavem (chyby 2–6).
+2. Rozhodnout s autorem verzi (chyba 6) a ověřit podklady MM_1.5–1.7 (chyba 7).
 3. Ručně otestovat rozhraní v prohlížečích na všech platformách (podle README zatím neproběhlo).
 4. Doplnit chybějící metody podle katalogu v `docs/metody.md` (bootstrap, Bayes, Fisherův exaktní test aj.).
 
 ## Postup řešení (log)
 
+- **2026-12-09:** Opraveny chyby 2–5 a 8: README, `docs/vyvoj.md`, `docs/PLAN.md`, `docs/STRUKTURA.md` a `docs/metody.md` odpovídají kódu, `docs/README.md` odkazuje na všechny dokumenty. Text v přehledu metod opraven, `sw.js` cache v17. Testy lokálně nespuštěny (chybí Node.js), změna v kódu je jen v textovém řetězci, který žádný test nekontroluje.
 - **2026-12-09:** Repo naklonováno. Kolize `METODY.md` a `metody.md` vyřešena sloučením (chyba 1), odkazy upraveny v `docs/STRUKTURA.md` a `docs/README.md`. Prošel jsem obsah repozitáře a sepsal poznatky, chyby a úkoly do tohoto souboru.

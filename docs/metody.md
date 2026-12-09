@@ -39,25 +39,48 @@ n, počet chybějících hodnot, průměr, výběrová SD (jmenovatel n − 1), 
 
 - **Shapiro-Wilk** (`assumptions.js`): Roystonův algoritmus (AS R94) pro 3 ≤ n ≤ 5000. Wizard ho používá jen při n ≥ 10.
 - **Levene** (`assumptions.js`): varianta s mediánem (Brown-Forsythe), tedy ANOVA na absolutních odchylkách od mediánu skupiny.
+- **Normalita reziduí**: u opakovaných měření se Shapiro-Wilk počítá na reziduích po odečtení průměru osoby a průměru měření (`rmResiduals` v `models.js`), u dvoufaktorové ANOVA na reziduích od průměrů buněk.
+- **Sféricita** (`models.js`): Greenhouse-Geisserovo ε, zobrazuje se informativně u opakovaných měření.
 - **Dean-Dixonův Q-test** (`outliers.js`): testuje nejnižší a nejvyšší hodnotu, kritické hodnoty pro α = 0,05 a n = 4–9. Slouží jen jako upozornění, hodnoty se automaticky nevyřazují.
+
+## Jeden soubor proti referenční hodnotě
+
+- **Jednovýběrový permutační test** (`exact.js`): test se změnou znamének na odchylkách od μ0, stejný algoritmus jako u párového srovnání.
+- **Jednovýběrový t-test** (`models.js`).
+- **Jednovýběrový Wilcoxonův test** (`variants.js`): pořadí absolutních odchylek od μ0. Bez shod a pro n ≤ 25 přesné rozdělení, jinak normální aproximace s opravou na shody a na kontinuitu. Nulové odchylky se vynechávají.
 
 ## Dvě nezávislé skupiny
 
 - **Exaktní permutační test** (`smallsample.js`): rozdíl průměrů, oboustranně. Pokud je počet přeskupení nejvýše 200 000, projdou se všechna. Jinak Monte Carlo s 20 000 iteracemi a pevným seedem, aby byl výsledek opakovatelný.
 - **Welchův t-test** (`tests.js`).
+- **Studentův t-test** (`variants.js`): sdružený rozptyl, předpokládá shodné rozptyly. V nabídce je „s výhradou“, pokud Levenův test shodu rozptylů zamítne.
 - **Mann-Whitney** (`tests.js`): normální aproximace s opravou na kontinuitu a na shody.
 
 ## Párové srovnání
 
 - **Párový t-test** (`tests.js`).
 - **Permutační test se změnou znamének** (`exact.js`): statistikou je součet rozdílů. Pro n ≤ 16 se projde všech 2ⁿ kombinací, jinak Monte Carlo. Vrací oboustrannou i jednostrannou p-hodnotu. Při méně než 6 nenulových párech nelze oboustranně dosáhnout p < 0,05.
+- **Wilcoxonův znaménkový test** (`variants.js`): stejný výpočet jako jednovýběrový Wilcoxonův test, aplikovaný na rozdíly párů.
 
 ## Tři a více skupin
 
 - **Jednofaktorová ANOVA** (`tests.js`): vrací F, stupně volnosti, p a součty čtverců, ze kterých se počítá η².
 - **Welchova ANOVA** (`posthoc.js`): Welchova korekce stupňů volnosti pro nestejné rozptyly.
+- **Brown-Forsytheova ANOVA** (`variants.js`): robustní alternativa Welchovy ANOVA pro nestejné rozptyly, jen na volbu uživatele.
 - **Permutační F-test** (`exact.js`): statistikou je Σ(součet skupiny)²/nⱼ, což je monotónní funkce F. Všechna přeskupení se prochází, pokud jich je nejvýše 1,5 milionu. Jinak Monte Carlo.
 - **Kruskal-Wallis** (`assumptions.js`): s opravou na shody a χ² aproximací.
+
+## Opakovaná měření (3 a více měření téhož subjektu)
+
+Data jsou v širokém formátu: řádek je osoba, každé měření je jeden sloupec. Osoby s chybějící hodnotou se vynechají.
+
+- **Permutační test pro opakovaná měření** (`models.js`): přeskupuje hodnoty uvnitř každé osoby, statistikou je součet čtverců součtů sloupců. Všechna přeskupení se prochází, pokud jich je nejvýše 1 milion, jinak Monte Carlo. Doporučený pro n < 10 osob.
+- **ANOVA pro opakovaná měření** (`models.js`): F test s korekcí stupňů volnosti Greenhouse-Geisser, parciální η². Nekorigovaný výsledek se uvádí jako reference.
+- **Friedmanův test** (`models.js`): pořadí uvnitř každé osoby, oprava na shody, χ² aproximace, Kendallovo W.
+
+## Dvoufaktorové srovnání
+
+- **Dvoufaktorová ANOVA** (`models.js`): regresní model s kódováním součtem nula a součty čtverců typu III, takže funguje i pro nevyvážený návrh. Model s interakcí vyžaduje alespoň 2 měření v každé kombinaci úrovní, model bez interakce stačí s jedním. Výsledkem je tabulka ANOVA s parciálním η² a tabulka průměrů v buňkách. Post-hoc srovnání ani neparametrická alternativa zatím nejsou.
 
 ## Post-hoc srovnání
 
@@ -70,14 +93,17 @@ Zobrazují se, pokud je celkový test významný.
 | Situace | Post-hoc |
 |---|---|
 | ANOVA nebo permutační F, vyvážené skupiny, shodné rozptyly | Tukey HSD |
-| Nestejná n nebo rozptyly | Games-Howell |
+| Nestejná n nebo rozptyly, Welchova nebo Brown-Forsytheova ANOVA | Games-Howell |
 | Kruskal-Wallis | Dunn |
+| Permutační test pro opakovaná měření | párové permutační testy, Holmova korekce |
+| RM-ANOVA | párové t-testy, Holmova korekce |
+| Friedman | párové Wilcoxonovy testy, Holmova korekce |
 
 Při n < 10 je test shody rozptylů jen informativní, takže o volbě rozhoduje hlavně vyváženost skupin.
 
 ## Velikost efektu
 
-Rozdíl průměrů a Cohenovo d (dvě skupiny), průměr rozdílů a dz (páry), η² (tři a více skupin).
+Rozdíl průměrů a Cohenovo d (dvě skupiny), průměr rozdílů a dz (páry a jednovýběrový test, kde rozdíl je odchylka od μ0), η² (tři a více skupin), parciální η² (opakovaná měření a dvoufaktorová ANOVA), Kendallovo W (Friedmanův test).
 
 ## Ověření
 
@@ -85,7 +111,11 @@ Automatické testy porovnávají výsledky s referencemi. Referenční hodnoty b
 
 | Metoda | Reference |
 |---|---|
-| t-testy, Mann-Whitney, ANOVA, Kruskal-Wallis, Levene, Shapiro-Wilk | SciPy |
+| t-testy (včetně jednovýběrového a Studentova), Mann-Whitney, ANOVA, Kruskal-Wallis, Levene, Shapiro-Wilk, Wilcoxon, Friedman | SciPy |
+| Brown-Forsytheova ANOVA | `statsmodels` (F, df2), SciPy `f.sf` (p) |
+| RM-ANOVA s korekcí Greenhouse-Geisser | `statsmodels` a vlastní výpočet ε |
+| Dvoufaktorová ANOVA (typ III, vyvážený i nevyvážený návrh) | `statsmodels` |
+| Permutační test pro opakovaná měření | úplné vyčerpání přeskupení v Pythonu |
 | Tukey HSD | `scipy.stats.tukey_hsd` a příklad v MM_1.10 (A vs. C p = 0,023) |
 | Games-Howell | vlastní výpočet nad `scipy.stats.studentized_range` |
 | Welchova ANOVA | `statsmodels.stats.oneway.anova_oneway` a příklad v MM_1.10 (p = 0,055) |

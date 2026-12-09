@@ -2,28 +2,54 @@
 
 ```
 RStatistika/
-  docs/            metody.md PLAN.md STRUKTURA.md
-  public/          manifest.webmanifest, sw.js, icons/
+  index.html              vstupní stránka (tři kroky: data, cíl, výsledek)
+  manifest.webmanifest    PWA manifest
+  sw.js                   service worker, seznam souborů pro offline cache
+  icons/                  ikony PWA (PNG, SVG, maskable, apple-touch)
   src/
-    core/          distributions/, descriptive, uncertainty, regression, fpc, ranks, rng
-    methods/       assumptions/, parametric/, nonparametric/, permutation/, resampling/, bayes/, categorical/
-    workers/       compute.worker.ts
-    wizard/        features.ts, rules.ts, recommend.ts
-    data/          csvParser.ts, columns.ts, storage.ts
-    report/        templates cs/en, interpret.ts, exportHtml/Pdf
-    ui/            screens, components, charts
-    i18n/          cs.json, en.json
-  tests/           reference/ (R/SciPy), lecture/ (příklady z MM_*)
-  data-samples/
+    app.js                rozhraní: načtení CSV, formulář, výsledek, export
+    overview.js           přehled metod (tabulka), overview.css
+    styles.css            styly
+    csv.js                parser CSV, detekce oddělovače, desetinné čárky a typů sloupců
+    wizard.js             cíle analýzy, suggestMethods, analyze
+    methods.js            nabídka metod, doporučená metoda, výhrady
+    protocol.js           HTML výsledku a protokolu
+    charts.js             grafy v SVG
+    samples.js            data pro grafy podle cíle
+    stats/
+      descriptive.js      průměr, SD, kvantily, souhrn
+      distributions.js    t, F, normální rozdělení, neúplná beta
+      extra.js            kvantil normálního rozdělení, χ²
+      tests.js            Welch, párový t, Mann-Whitney, ANOVA
+      variants.js         Student, Brown-Forsythe, Wilcoxon
+      assumptions.js      Shapiro-Wilk, Levene, Kruskal-Wallis
+      outliers.js         Dean-Dixonův Q-test
+      smallsample.js      permutační test pro dvě skupiny
+      exact.js            test se změnou znamének, permutační F
+      posthoc.js          Tukey HSD, Games-Howell, Welchova ANOVA, renderPostHoc
+      dunn.js             Dunnův test, Holmova korekce
+      models.js           jednovýběrový t, RM-ANOVA, Friedman, permutační RM, dvoufaktorová ANOVA
+  test/                   automatické testy (node:test), popis v vyvoj.md
+  examples/               ukázkové CSV soubory
+  docs/                   metody.md, vyvoj.md, PLAN.md, STRUKTURA.md, Continue.md
+  .github/workflows/      ci.yml (testy), pages.yml (nasazení na GitHub Pages)
 ```
 
 ## Tok aplikace
-Import CSV -> Wizard (doporučení se zdůvodněním) -> Volba metody -> Výpočet (auto/ruční) -> Protokol a interpretace.
+
+Import CSV → volba cíle a sloupců → wizard doporučí metodu se zdůvodněním (lze zvolit jinou) → výpočet → výsledek, grafy a protokol (HTML, PDF tiskem).
 
 ## Pravidla wizardu
-- n < 10: bez testu normality, exaktní permutační/Wilcoxon, Q-test, odhad z rozpětí; bootstrap pod n = 8 nedoporučit.
-- n 10–30: SW + grafy; normalita -> Welch/párový t; jinak MW/Wilcoxon/permutační.
-- n > 30: t-test/ANOVA, Welch výchozí.
-- k >= 3: ANOVA+Tukey; nestejné rozptyly Welch+Games–Howell; nenormální KW/permutační F; opakování RM ANOVA/Friedman.
-- 2x2 s E < 5: Fisher; jinak chí-kvadrát.
-- Odlehlé hodnoty a asymetrie: medián, Hodges–Lehmann, pořadové testy.
+
+Implementovaná pravidla jsou v README (sekce „Jak wizard volí metodu“) a v [metody.md](metody.md). Shrnutí:
+
+- n < 10: bez testu normality, exaktní permutační testy, Dean-Dixonův Q-test, zobrazit všechna měření.
+- n ≥ 10: Shapiro-Wilk; při normalitě t-test nebo ANOVA (Welch při nestejných rozptylech), jinak Mann-Whitney, Kruskal-Wallis, Friedman nebo permutační test.
+- k ≥ 3: ANOVA + Tukey HSD; nestejné rozptyly nebo n Welch + Games-Howell; nenormální Kruskal-Wallis + Dunn; malé n permutační F.
+- Opakovaná měření: RM-ANOVA s korekcí Greenhouse-Geisser, Friedman, permutační test; post-hoc párové testy s Holmovou korekcí.
+
+Plánovaná, zatím neimplementovaná pravidla:
+
+- n < 10: odhad z rozpětí; bootstrap pod n = 8 nedoporučit.
+- 2×2 s očekávanou četností E < 5: Fisherův exaktní test, jinak chí-kvadrát.
+- Odlehlé hodnoty a asymetrie: medián, Hodges-Lehmann.

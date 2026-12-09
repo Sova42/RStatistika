@@ -25,7 +25,7 @@ const INFO = {
   permpaired: ['small', 'Dva číselné sloupce, jeden řádek = jeden subjekt.', 'Bez předpokladu normality; přesná p-hodnota z náhodných změn znaménka rozdílů.'],
   pairedt: ['large', 'Přibližná normalita rozdílů.', 'Testuje průměr rozdílů párů.'],
   wilcoxon: ['large', 'Souměrné rozdělení rozdílů.', 'Neparametrický; pracuje s pořadím absolutních rozdílů.'],
-  permF: ['small', 'Tři a více skupin.', 'Bez předpokladu tvaru rozdělení; přesná p-hodnota; post-hoc s Holmovou korekcí.'],
+  permF: ['small', 'Tři a více skupin.', 'Bez předpokladu tvaru rozdělení; přesná p-hodnota; post-hoc Tukey HSD, při nevyvážených skupinách Games-Howell.'],
   anova: ['large', 'Normalita a shodné rozptyly.', 'Klasická jednofaktorová ANOVA (Fisher); post-hoc srovnání po významném výsledku.'],
   welchanova: ['large', 'Přibližná normalita; rozptyly smí být nestejné.', 'Použije se při zamítnutí shody rozptylů Levenovým testem.'],
   bfanova: ['large', 'Přibližná normalita; rozptyly smí být nestejné.', 'Robustní alternativa Welchovy ANOVA.'],
