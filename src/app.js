@@ -24,6 +24,7 @@ const GOAL_HINTS = {
   paired: 'Porovná dvě měření téhož subjektu (např. ráno × večer). Každý řádek je jedna osoba, obě měření jsou ve dvou číselných sloupcích.',
   multi: 'Porovná tři a více nezávislých skupin. Jeden sloupec s hodnotami a jeden se značkou skupiny (alespoň 3 různé značky).',
   repeated: 'Porovná tři a více měření téhož subjektu (např. čas 1, čas 2, čas 3). Každý řádek je jedna osoba, každé měření je samostatný číselný sloupec.',
+  cat: 'Posoudí, zda spolu souvisejí dvě kategoriální proměnné (např. typ korekce a výskyt suchého oka). Každý řádek je jeden subjekt, oba sloupce obsahují značky kategorií; aplikace z nich sestaví kontingenční tabulku.',
   twoway: 'Posuzuje vliv dvou faktorů (např. věková skupina a osvětlení) a jejich interakce na jedno číselné měření. Data v dlouhém formátu: sloupec s hodnotami a dva sloupce se značkami faktorů; měření musí být v každé kombinaci úrovní.',
 };
 
@@ -123,13 +124,18 @@ function updateStructureHint() {
 function updateVisibility() {
   const g = $('goal').value;
   $('row-value').hidden = !['one', 'two', 'paired', 'multi', 'twoway'].includes(g);
+  const cat = g === 'cat';
+  $('lbl-fa').textContent = cat ? 'Řádková proměnná (první kategoriální sloupec)' : 'Faktor A (první skupinová proměnná)';
+  $('lbl-fb').textContent = cat ? 'Sloupcová proměnná (druhý kategoriální sloupec)' : 'Faktor B (druhá skupinová proměnná)';
+  $('hint-fa').textContent = cat ? 'Sloupec s kategoriemi první proměnné (např. typ korekce).' : 'Sloupec se značkou první skupinové proměnné (např. věková skupina).';
+  $('hint-fb').textContent = cat ? 'Sloupec s kategoriemi druhé proměnné (např. suché oko ano/ne).' : 'Sloupec se značkou druhé skupinové proměnné (např. osvětlení). Potřebujete měření v každé kombinaci A × B, ideálně více než jedno.';
   $('lbl-value').textContent = g === 'paired' ? 'První měření' : g === 'twoway' ? 'Sloupec s hodnotami (měřená veličina)' : 'Sloupec s hodnotami';
   $('row-mu0').hidden = g !== 'one';
   $('row-group').hidden = !(g === 'two' || g === 'multi');
   $('row-col2').hidden = g !== 'paired';
   $('row-cols').hidden = g !== 'repeated';
-  $('row-fa').hidden = g !== 'twoway';
-  $('row-fb').hidden = g !== 'twoway';
+  $('row-fa').hidden = g !== 'twoway' && !cat;
+  $('row-fb').hidden = g !== 'twoway' && !cat;
   $('alpha').parentElement.hidden = g === 'describe';
   $('goal-hint').textContent = GOAL_HINTS[g] || '';
   updateStructureHint();
@@ -228,12 +234,18 @@ function setOthers(open) {
 
 function resultHint(r) {
   if (!r.result) return 'Tabulka ukazuje popisné statistiky. Chcete-li porovnávat skupiny, vraťte se do kroku 2 a zvolte jiný cíl analýzy.';
+  if (r.result.bf10 !== undefined) {
+    return `Bayesův faktor BF10 = ${fmt(r.result.bf10)}: ${r.result.interpretation}. BF10 nad 3 podporuje rozdíl, pod 1/3 shodu, mezi tím data nerozhodují. Na rozdíl od p-hodnoty umí Bayesův faktor doložit i shodu. Před interpretací si přečtěte „Kontrolu předpokladů“ a „Poznámky“.`;
+  }
   const p = r.result.p;
   if (!Number.isFinite(p)) {
     return 'Výsledek je rozepsán v tabulce ANOVA: u faktoru A, faktoru B a jejich interakce porovnejte p-hodnotu s α. Je-li interakce významná, hlavní efekty interpretujte opatrně, protože vliv jednoho faktoru závisí na druhém. Přečtěte si také „Kontrolu předpokladů“ a „Upozornění“.';
   }
   const parts = [`p = ${fmtP(p)} ${r.significant ? 'je menší než' : 'není menší než'} zvolené α = ${fmt(r.alpha)}.`];
-  parts.push(r.significant
+  if (r.goal === 'cat') parts.push(r.significant
+    ? 'Data jsou v rozporu s hypotézou, že proměnné spolu nesouvisejí. O síle souvislosti vypovídá Cramérovo V, u tabulky 2 × 2 poměr šancí.'
+    : 'Souvislost se nepodařilo prokázat. Neznamená to, že neexistuje, zejména při malém počtu subjektů.');
+  else parts.push(r.significant
     ? 'Data jsou v rozporu s hypotézou, že rozdíl neexistuje. Neříká to nic o tom, zda je rozdíl prakticky významný: posuďte velikost efektu a grafy.'
     : 'Rozdíl se nepodařilo prokázat. Neznamená to, že neexistuje, zejména u malých vzorků.');
   if (r.postHoc) parts.push('Které dvojice se liší, ukazuje post-hoc srovnání níže.');

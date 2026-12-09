@@ -9,6 +9,9 @@ import { dunnTest, holm } from './stats/dunn.js';
 import { studentT, brownForsytheAnova, wilcoxonSignedRank } from './stats/variants.js';
 import { oneSampleT, rmAnova, rmResiduals, friedmanTest, permutationRM, twoWayAnova } from './stats/models.js';
 import { assessMethods, methodIds } from './methods.js';
+import { bootstrapMean, bootstrapDiff } from './stats/resampling.js';
+import { bayesOneSample, bayesTwoSample } from './stats/bayes.js';
+import { contingency, chi2Independence, fisherExact } from './stats/categorical.js';
 
 export const GOALS = {
   describe: 'Popis dat',
@@ -18,6 +21,7 @@ export const GOALS = {
   multi: 'Porovnání tří a více skupin',
   repeated: 'Opakovaná měření (3 a více měření téhož subjektu)',
   twoway: 'Dvoufaktorové srovnání (dva faktory)',
+  cat: 'Souvislost dvou kategoriálních proměnných (kontingenční tabulka)',
 };
 
 const SMALL_N = 10;
@@ -108,6 +112,30 @@ function loadTwoWay(ds, design) {
   return { y, a, b, la, lb, minCell, replicated: minCell >= 2 };
 }
 
+function loadCat(ds, design) {
+  const a = column(ds, design.factorA), b = column(ds, design.factorB);
+  if (design.factorA === design.factorB) throw new Error('Řádková a sloupcová proměnná musí být dva různé sloupce.');
+  const t = contingency(a.values, b.values);
+  if (t.rows.length < 2 || t.cols.length < 2) throw new Error('Každá proměnná musí mít alespoň 2 různé hodnoty (kategorie).');
+  if (t.rows.length > 20 || t.cols.length > 20) throw new Error('Proměnná má více než 20 kategorií: zvolte sloupec se značkami skupin, ne s měřenými hodnotami.');
+  const chi = chi2Independence(t.table);
+  return { ...t, chi, is2x2: t.rows.length === 2 && t.cols.length === 2 };
+}
+
+const BF_NOTE = 'Bayesův faktor BF10 udává, kolikrát lépe data vysvětluje hypotéza o rozdílu (H1) než hypotéza o shodě (H0). Hodnota nad 3 je středně silný doklad pro H1, pod 1/3 pro H0, mezi nimi data nerozhodují. Apriorní rozdělení velikosti efektu: Cauchy, r = 0,707 (JZS, Rouder et al. 2009).';
+
+function bayesResult(report, name, r, n, extra = {}) {
+  report.recommendation = { method: name, reason: 'Bayesovský přístup: místo p-hodnoty porovnává, jak dobře data vysvětluje rozdíl a shoda. Funguje i u malých vzorků a umí doložit i shodu (BF01).' };
+  report.result = { method: name, statistic: { t: r.t, df: r.df }, bf10: r.bf10, bf01: r.bf01, interpretation: r.interpretation, n, effect: { delta: r.delta }, ...extra };
+  report.summary = `BF10 = ${r.bf10.toLocaleString('cs-CZ', { maximumFractionDigits: 3 })}: ${r.interpretation}.`;
+  report.notes.push(BF_NOTE);
+}
+
+function bootResult(report, name, r, extra = {}) {
+  report.recommendation = { method: name, reason: 'Bootstrap odhaduje rozdělení průměru opakovaným převzorkováním dat (10 000×) bez předpokladu normality. Výsledek je náhodný; pevný seed zajišťuje opakovatelnost.' };
+  report.result = { method: name, p: r.p, bootstrap: r.B, ci: { lo: r.lo, hi: r.hi, level: r.level, label: extra.ciLabel || 'průměr' }, ...extra.result };
+}
+
 function checkOutliers(samples, report) {
   for (const s of samples) {
     const q = dixonQ(s.values);
@@ -177,13 +205,17 @@ export function suggestMethods(ds, design) {
     const { xs, diffs } = loadOne(ds, design);
     const small = xs.length < SMALL_N;
     const normal = small ? null : normalFrom(shapiroRows([{ name: 'hodnoty', values: xs }]), alpha);
-    return assessMethods('one', { small, normal, alpha, nonZero: diffs.filter(d => d !== 0).length });
+    return assessMethods('one', { small, normal, alpha, n: xs.length, nonZero: diffs.filter(d => d !== 0).length });
   }
   if (design.goal === 'paired') {
     const { diffs } = loadPairs(ds, design);
     const small = diffs.length < SMALL_N;
     const normal = small ? null : normalFrom(shapiroRows([{ name: 'rozdíly', values: diffs }]), alpha);
-    return assessMethods('paired', { small, normal, alpha, nonZero: diffs.filter(d => d !== 0).length });
+    return assessMethods('paired', { small, normal, alpha, n: diffs.length, nonZero: diffs.filter(d => d !== 0).length });
+  }
+  if (design.goal === 'cat') {
+    const t = loadCat(ds, design);
+    return assessMethods('cat', { alpha, is2x2: t.is2x2, minExpected: t.chi.minExpected, shareBelow5: t.chi.shareBelow5, small: t.n < 10 });
   }
   if (design.goal === 'repeated') {
     const { rows } = loadRepeated(ds, design);
@@ -206,7 +238,7 @@ export function suggestMethods(ds, design) {
     const samples = loadGroups(ds, design);
     const vals = samples.map(s => s.values);
     const small = Math.min(...vals.map(v => v.length)) < SMALL_N;
-    const ctx = { small, normal: small ? null : normalFrom(shapiroRows(samples), alpha), alpha, levP: levene(vals).p };
+    const ctx = { small, normal: small ? null : normalFrom(shapiroRows(samples), alpha), alpha, levP: levene(vals).p, n: Math.min(...vals.map(v => v.length)) };
     if (design.goal === 'multi') ctx.balanced = vals.every(v => v.length === vals[0].length);
     return assessMethods(design.goal, ctx);
   }
@@ -221,6 +253,12 @@ function diffBased(report, method, diffs, small, labels) {
     report.recommendation = { method: labels.perm, reason: small ? 'Malý počet hodnot (n < 10): exaktní test bez předpokladu normality (MM_1.9).' : 'Normalita zamítnuta: neparametrická alternativa t-testu.' };
     report.result = { method: labels.perm, p: r.pTwoSided, pOneSided: r.pOneSided, exact: r.exact, permutations: r.permutations, n, nonZero: r.nonZero, effect };
     if (r.nonZero < 6) report.warnings.push(`Nenulových hodnot je ${r.nonZero}: při méně než 6 nelze oboustranně dosáhnout p < 0,05 ani u exaktního testu (nejnižší možné p = ${(2 / 2 ** r.nonZero).toFixed(4)}).`);
+  } else if (method === labels.bootId) {
+    const r = labels.boot();
+    bootResult(report, labels.bootName, r, { ciLabel: labels.ciLabel, result: { n, effect } });
+    if (n < 8) report.warnings.push('Při n < 8 je bootstrap nespolehlivý: převzorkování malého souboru nepokryje skutečnou variabilitu (MM_1.9).');
+  } else if (method === labels.bayesId) {
+    bayesResult(report, labels.bayesName, bayesOneSample(diffs, 0), n);
   } else if (method === labels.wilId) {
     const r = wilcoxonSignedRank(diffs);
     report.recommendation = { method: labels.wil, reason: 'Neparametrický test založený na pořadí absolutních odchylek; předpokládá souměrné rozdělení.' };
@@ -280,6 +318,8 @@ export function analyze(ds, design) {
       permId: 'perm1', perm: 'Jednovýběrový permutační test (změny znaménka)',
       wilId: 'wilcoxon1', wil: 'Jednovýběrový Wilcoxonův test',
       tName: 'Jednovýběrový t-test', t: () => oneSampleT(xs, mu0),
+      bootId: 'boot1', bootName: 'Bootstrap průměru', boot: () => bootstrapMean(xs, mu0, { alpha }), ciLabel: 'průměr',
+      bayesId: 'bayes1', bayesName: 'Bayesův jednovýběrový t-test',
     });
     annotateChoice(report, assess, method);
     report.notes.push('Při n < 10 zobrazte všechna měření (bodový graf) a uveďte medián, rozpětí a přesnou p-hodnotu.');
@@ -298,6 +338,8 @@ export function analyze(ds, design) {
       permId: 'permpaired', perm: 'Párový permutační test (náhodné změny znaménka rozdílů)',
       wilId: 'wilcoxon', wil: 'Wilcoxonův znaménkový test',
       tName: 'Párový t-test', t: () => pairedT(xs, ys),
+      bootId: 'bootpaired', bootName: 'Bootstrap průměru rozdílů', boot: () => bootstrapMean(diffs, 0, { alpha }), ciLabel: 'průměr rozdílů',
+      bayesId: 'bayespaired', bayesName: 'Bayesův párový t-test',
     });
     annotateChoice(report, assess, method);
     report.notes.push('Při n < 10 zobrazte všechna měření (bodový graf) a uveďte medián, rozpětí a přesnou p-hodnotu.');
@@ -380,6 +422,39 @@ export function analyze(ds, design) {
     return report;
   }
 
+  if (design.goal === 'cat') {
+    const t = loadCat(ds, design);
+    const small = t.n < 10;
+    const assess = assessMethods('cat', { alpha, is2x2: t.is2x2, minExpected: t.chi.minExpected, shareBelow5: t.chi.shareBelow5, small });
+    const method = pickMethod(design, 'cat', assess);
+    if (method === 'fisher' && !t.is2x2) throw new Error('Fisherův exaktní test je implementován jen pro tabulku 2 × 2. Zvolte χ² test nezávislosti.');
+    const rowSum = t.table.map(r => r.reduce((s, v) => s + v, 0));
+    const colSum = t.cols.map((_, j) => t.table.reduce((s, r) => s + r[j], 0));
+    report.notes.push(`Kontingenční tabulka: ${design.factorA} (řádky) × ${design.factorB} (sloupce), ${t.n} subjektů. Každý řádek dat musí být jeden nezávislý subjekt.`);
+    report.checks.push({
+      name: 'Očekávané četnosti', status: t.chi.minExpected >= 5 ? 'pass' : 'info',
+      text: `Nejmenší očekávaná četnost je ${t.chi.minExpected.toLocaleString('cs-CZ', { maximumFractionDigits: 2 })}; pod 5 je ${Math.round(t.chi.shareBelow5 * 100)} % buněk. χ² aproximace vyžaduje očekávané četnosti alespoň 5${t.is2x2 ? ', jinak se použije Fisherův exaktní test' : ' (nejvýše 20 % buněk pod 5)'}.`,
+    });
+    report.tables = [
+      { title: 'Pozorované četnosti', head: [`${design.factorA} \\ ${design.factorB}`, ...t.cols, 'celkem'], rows: [...t.rows.map((r, i) => [r, ...t.table[i], rowSum[i]]), ['celkem', ...colSum, t.n]] },
+      { title: 'Řádková procenta', head: [`${design.factorA} \\ ${design.factorB}`, ...t.cols], rows: t.rows.map((r, i) => [r, ...t.table[i].map(v => `${(100 * v / rowSum[i]).toLocaleString('cs-CZ', { maximumFractionDigits: 1 })} %`)]) },
+      { title: 'Očekávané četnosti (při nezávislosti)', head: [`${design.factorA} \\ ${design.factorB}`, ...t.cols], rows: t.rows.map((r, i) => [r, ...t.chi.expected[i]]) },
+    ];
+    if (method === 'fisher') {
+      const r = fisherExact(t.table);
+      report.recommendation = { method: 'Fisherův exaktní test', reason: t.chi.minExpected < 5 ? 'Tabulka 2 × 2 s očekávanou četností pod 5: přesný test místo χ² aproximace.' : 'Tabulka 2 × 2: přesný test.' };
+      report.result = { method: 'Fisherův exaktní test (oboustranný)', p: r.p, n: t.n, effect: { oddsRatio: r.oddsRatio, cramerV: t.chi.cramerV } };
+    } else {
+      report.recommendation = { method: 'χ² test nezávislosti', reason: `Očekávané četnosti umožňují χ² aproximaci${t.chi.yates ? '; u tabulky 2 × 2 s Yatesovou opravou' : ''}.` };
+      report.result = { method: t.chi.yates ? 'Pearsonův χ² test nezávislosti (Yatesova oprava)' : 'Pearsonův χ² test nezávislosti', statistic: { chi2: t.chi.chi2, df: t.chi.df }, p: t.chi.p, n: t.n, effect: { cramerV: t.chi.cramerV } };
+      if (!t.is2x2 && t.chi.shareBelow5 > 0.2) report.warnings.push('Více než 20 % očekávaných četností je menší než 5: χ² aproximace je nepřesná. Zvažte sloučení řídce obsazených kategorií.');
+    }
+    annotateChoice(report, assess, method);
+    report.summary = `Na hladině významnosti α = ${alpha.toLocaleString('cs-CZ')} je souvislost mezi „${design.factorA}“ a „${design.factorB}“ ${report.result.p < alpha ? 'statisticky významná' : 'statisticky nevýznamná'}.`;
+    report.notes.push('Cramérovo V: 0,1 slabá, 0,3 střední, 0,5 silná souvislost. Poměr šancí (odds ratio) u tabulky 2 × 2: 1 = žádná souvislost.');
+    return finish(report, small);
+  }
+
   const samples = loadGroups(ds, design);
   const minN = Math.min(...samples.map(s => s.values.length)), small = minN < SMALL_N;
   report.groups = groupsTable(samples);
@@ -408,6 +483,13 @@ export function analyze(ds, design) {
       report.checks.push(leveneCheck(lev2, small, alpha));
       report.recommendation = { method: 'Studentův t-test (shodné rozptyly)', reason: 'Porovnání průměrů při shodných rozptylech.' };
       report.result = { method: 'Studentův t-test (shodné rozptyly)', statistic: { t: r.t, df: r.df }, p: r.p, effect };
+    } else if (method === 'boot2') {
+      const r = bootstrapDiff(a, b, { alpha });
+      bootResult(report, 'Bootstrap rozdílu průměrů', r, { ciLabel: `rozdíl průměrů (${A.name} − ${B.name})`, result: { effect } });
+      if (Math.min(a.length, b.length) < 8) report.warnings.push('Při n < 8 je bootstrap nespolehlivý: převzorkování malého souboru nepokryje skutečnou variabilitu (MM_1.9).');
+    } else if (method === 'bayes2') {
+      bayesResult(report, 'Bayesův dvouvýběrový t-test', bayesTwoSample(a, b), a.length + b.length, { });
+      report.result.effect = { ...report.result.effect, meanDiff: effect.meanDiff };
     } else {
       const r = mannWhitney(a, b);
       report.recommendation = { method: 'Mann-Whitneyův test', reason: 'Normalita zamítnuta: neparametrický test založený na pořadí.' };
@@ -465,6 +547,6 @@ export function analyze(ds, design) {
 
 function finish(report, small) {
   if (small) report.notes.push('Při n < 10 neuvádějte jen hranici 0,05: uveďte velikost efektu a surová data (MM_1.9).');
-  report.significant = report.result ? report.result.p < report.alpha : null;
+  report.significant = !report.result ? null : report.result.bf10 !== undefined ? report.result.bf10 >= 3 : report.result.p < report.alpha;
   return report;
 }

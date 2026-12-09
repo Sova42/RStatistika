@@ -7,6 +7,14 @@ const count = (s, re) => (s.match(re) || []).length;
 const A = [7.1, 9.8, 6.4, 8.9, 10.5], B = [9.2, 11.6, 8.1, 12.4, 10.0, 9.9];
 const big = Array.from({ length: 20 }, (_, i) => 10 + Math.sin(i * 1.7) * 2 + i * 0.1);
 
+test('niceTicks: nula je přesně 0, ne zaokrouhlovací chyba', () => {
+  for (const [a, b] of [[-1, 0.25], [-1.2, 0.4], [-0.3, 0.7], [-2.5, 1.5]]) {
+    const t = niceTicks(a, b).ticks;
+    assert.ok(t.includes(0), `${a}..${b}: ${t}`);
+    assert.ok(t.every(v => v === 0 || Math.abs(v) > 1e-9), String(t));
+  }
+});
+
 test('niceTicks: pekne hodnoty a pokryti rozsahu', () => {
   const t = niceTicks(0.3, 9.4);
   assert.deepEqual(t.ticks, [0, 2, 4, 6, 8, 10]);

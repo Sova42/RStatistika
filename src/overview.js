@@ -11,6 +11,7 @@ const GOALS = {
   multi: 'Tři a více skupin',
   repeated: 'Opakovaná měření',
   twoway: 'Dvoufaktorové srovnání',
+  cat: 'Kategoriální data',
 };
 
 const SIZE = {
@@ -37,6 +38,14 @@ const INFO = {
   permRM: ['small', 'Tři a více měření téhož subjektu, úplné řádky.', 'Bez předpokladu normality a sféricity; přesná p-hodnota.'],
   rmanova: ['large', 'Přibližná normalita reziduí.', 'Greenhouse-Geisserova korekce při porušení sféricity.'],
   friedman: ['large', 'Pořadí v rámci každého subjektu.', 'Neparametrická obdoba RM-ANOVA.'],
+  boot1: ['large', 'Jeden číselný sloupec, alespoň 8 hodnot, μ0.', 'Interval spolehlivosti průměru a p-hodnota převzorkováním; bez předpokladu normality.'],
+  boot2: ['large', 'Dvě skupiny, alespoň 8 měření v každé.', 'Interval spolehlivosti rozdílu průměrů a p-hodnota převzorkováním; bez předpokladu normality.'],
+  bootpaired: ['large', 'Dva číselné sloupce, alespoň 8 párů.', 'Interval spolehlivosti průměru rozdílů a p-hodnota převzorkováním.'],
+  bayes1: ['small', 'Jeden číselný sloupec, μ0; přibližná normalita.', 'Bayesův faktor BF10: síla dokladu pro rozdíl i pro shodu; vhodný i pro malé vzorky.'],
+  bayes2: ['small', 'Dvě skupiny; přibližná normalita, shodné rozptyly.', 'Bayesův faktor BF10 pro rozdíl průměrů; vhodný i pro malé vzorky.'],
+  bayespaired: ['small', 'Dva číselné sloupce, jeden řádek = jeden subjekt.', 'Bayesův faktor BF10 pro průměr rozdílů; vhodný i pro malé vzorky.'],
+  fisher: ['small', 'Dva kategoriální sloupce se 2 kategoriemi (tabulka 2 × 2).', 'Přesná p-hodnota, poměr šancí; vhodný při očekávaných četnostech pod 5.'],
+  chi2: ['large', 'Dva kategoriální sloupce; očekávané četnosti alespoň 5.', 'Kontingenční tabulka libovolné velikosti, Cramérovo V; u 2 × 2 s Yatesovou opravou.'],
   anova2: ['large', 'Měření v každé kombinaci A × B (alespoň 2 v buňce), normální rezidua, shodné rozptyly.', 'Hlavní efekty a interakce, součty čtverců typu III.'],
   anova2add: ['large', 'Dva faktory; stačí 1 měření v buňce. Interakce se nepředpokládá.', 'Model bez interakce; použije se, když buňky nejsou opakované.'],
 };

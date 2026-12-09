@@ -37,15 +37,16 @@
 <option value="multi">Porovnání tří a více skupin</option>
 <option value="repeated">Opakovaná měření (3 a více měření téhož subjektu)</option>
 <option value="twoway">Dvoufaktorové srovnání (dva faktory)</option>
+<option value="cat">Souvislost dvou kategoriálních proměnných (kontingenční tabulka)</option>
 </select></label>
 <p id="goal-hint" class="hint"></p>
 <div id="goal-structure" class="structure-warn" role="status" hidden></div>
 <label id="row-group">Sloupec se skupinami <select id="group"></select>
 <small class="hint">Značka skupiny u každého řádku (např. věková skupina).</small></label>
-<label id="row-fa" hidden>Faktor A (první skupinová proměnná) <select id="fa"></select>
-<small class="hint">Sloupec se značkou první skupinové proměnné (např. věková skupina).</small></label>
-<label id="row-fb" hidden>Faktor B (druhá skupinová proměnná) <select id="fb"></select>
-<small class="hint">Sloupec se značkou druhé skupinové proměnné (např. osvětlení). Potřebujete měření v každé kombinaci A × B, ideálně více než jedno.</small></label>
+<label id="row-fa" hidden><span id="lbl-fa">Faktor A (první skupinová proměnná)</span> <select id="fa"></select>
+<small class="hint" id="hint-fa">Sloupec se značkou první skupinové proměnné (např. věková skupina).</small></label>
+<label id="row-fb" hidden><span id="lbl-fb">Faktor B (druhá skupinová proměnná)</span> <select id="fb"></select>
+<small class="hint" id="hint-fb">Sloupec se značkou druhé skupinové proměnné (např. osvětlení). Potřebujete měření v každé kombinaci A × B, ideálně více než jedno.</small></label>
 <label id="row-value"><span id="lbl-value">Sloupec s hodnotami</span> <select id="value"></select>
 <small class="hint">Číselné měření, které se porovnává (např. průměr zornice v mm).</small></label>
 <label id="row-col2" hidden>Druhé měření <select id="col2"></select>

@@ -17,6 +17,7 @@ Aplikace je statická, bez sestavovacího kroku a bez závislostí. Kód jsou ES
    | `paired` | `valueCol`, `col2` |
    | `repeated` | `cols` (pole alespoň 3 sloupců) |
    | `twoway` | `valueCol`, `factorA`, `factorB` |
+   | `cat` | `factorA` (řádky), `factorB` (sloupce) |
 
    Volitelně `alpha` (výchozí 0,05) a `method` (id metody z `METHODS` v `methods.js`, bez ní se použije doporučená).
    Po načtení souboru `feasibleGoals(ds)` (`structure.js`) určí, které cíle soubor umožňuje, a navrhne pro ně sloupce (`design`). Rozhraní je předvyplní po volbě cíle; u neproveditelného cíle zobrazí strukturu z `REQUIREMENTS`.
@@ -62,6 +63,7 @@ Dvoufaktorová ANOVA nemá jednu p-hodnotu: výsledek je v `tables` (tabulka ANO
 | `examples.test.js` | každá metoda má vzorový soubor, wizard ji na něm nabídne bez výhrady, soubory jsou v cache `sw.js` |
 | `structure.test.js` | rozbor struktury souboru, proveditelné cíle, navržené sloupce |
 | `offline.test.js` | sestavení offline verze: převod modulů, bundle, jeden HTML soubor, ZIP |
+| `newmethods.test.js` | Fisher, χ², bootstrap, Bayesův faktor a cíl `cat` ve wizardu |
 | `zip.test.js` | CRC32, zápis ZIP a balíček příkladů |
 | `print.test.js` | protokol pro tisk do PDF (A4) a vkládání `extraHtml` |
 

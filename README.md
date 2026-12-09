@@ -18,10 +18,10 @@ Verze 1.5.0 (`package.json`, `src/version.js`). Statistické jádro je pokryté 
 - Import CSV: automatická detekce oddělovače (`;`, tabulátor, `,`, `|`), desetinné čárky nebo tečky, uvozovek a BOM. Chybějící hodnoty (`NA`, `NaN`, prázdné pole) se počítají zvlášť.
 - Popisná statistika: n, průměr, SD, minimum, kvartily, medián, maximum.
 - Rozbor struktury souboru: po načtení aplikace vypíše, které cíle analýzy lze se souborem provést (a se kterými sloupci) a které ne a proč. Po volbě cíle předvybere vhodné sloupce. Pokud zvolený cíl soubor neumožňuje, zobrazí barevně odlišenou nápovědu s potřebnou strukturou, ukázkou hlavičky a vzorovým souborem ke stažení.
-- Sedm cílů analýzy: popis dat, jednovýběrový test (proti referenční hodnotě μ0), dvě nezávislé skupiny, párové srovnání, tři a více skupin, opakovaná měření (3 a více měření téhož subjektu), dvoufaktorové srovnání.
+- Osm cílů analýzy: popis dat, jednovýběrový test (proti referenční hodnotě μ0), dvě nezávislé skupiny, párové srovnání, tři a více skupin, opakovaná měření (3 a více měření téhož subjektu), dvoufaktorové srovnání, souvislost dvou kategoriálních proměnných (kontingenční tabulka).
 - Doporučená metoda je předvybraná, uživatel může zvolit jinou z nabídky „Ostatní metody“. Metody, které porušují některý předpoklad, jsou označené „s výhradou“. Tlačítko „Přehled metod“ zobrazí tabulku všech metod.
 - Kontrola předpokladů: Shapiro-Wilk (u opakovaných měření a dvoufaktorové ANOVA na reziduích), Levene, Greenhouse-Geisserovo ε pro sféricitu, Dean-Dixonův Q-test na odlehlé hodnoty (n = 4–9).
-- Testy: jednovýběrový, Welchův, Studentův a párový t-test, Mann-Whitney, Wilcoxonův test (jednovýběrový a párový), jednofaktorová ANOVA (Fisher, Welch, Brown-Forsythe), Kruskal-Wallis, ANOVA pro opakovaná měření s korekcí Greenhouse-Geisser, Friedmanův test, dvoufaktorová ANOVA (s interakcí i bez ní, součty čtverců typu III), exaktní permutační testy pro malé vzorky.
+- Testy: jednovýběrový, Welchův, Studentův a párový t-test, Mann-Whitney, Wilcoxonův test (jednovýběrový a párový), jednofaktorová ANOVA (Fisher, Welch, Brown-Forsythe), Kruskal-Wallis, ANOVA pro opakovaná měření s korekcí Greenhouse-Geisser, Friedmanův test, dvoufaktorová ANOVA (s interakcí i bez ní, součty čtverců typu III), exaktní permutační testy pro malé vzorky, Fisherův exaktní test (2 × 2) a χ² test nezávislosti, bootstrap (percentilový interval spolehlivosti a p-hodnota) a Bayesův faktor (JZS t-test) pro jeden výběr, páry a dvě skupiny.
 - Post-hoc srovnání: Tukey HSD, Games-Howell, Dunnův test s Holmovou korekcí, u opakovaných měření párové testy s Holmovou korekcí.
 - Grafy (SVG, bez knihoven): bodový graf všech měření, boxplot, histogram s křivkou normálního rozdělení, Q-Q graf.
 - Protokol: export výsledků včetně grafů do samostatného HTML souboru a uložení do PDF přes tisk prohlížeče (A4).
@@ -71,6 +71,8 @@ Malý vzorek znamená, že má méně než 10 měření: alespoň jedna skupina,
 | Tři a více skupin | permutační F-test | ANOVA, při nestejných rozptylech Welchova ANOVA | Kruskal-Wallis |
 | Opakovaná měření | permutační test pro opakovaná měření | RM-ANOVA s korekcí Greenhouse-Geisser | Friedmanův test |
 
+U kontingenční tabulky wizard doporučí Fisherův exaktní test, pokud jde o tabulku 2 × 2 a některá očekávaná četnost je menší než 5, jinak χ² test nezávislosti (u 2 × 2 s Yatesovou opravou). Bootstrap a Bayesův t-test wizard sám nedoporučuje, lze je zvolit v „Ostatních metodách“; bootstrap je při n < 8 označen jako nespolehlivý.
+
 U dvoufaktorového srovnání rozhoduje jen to, zda jsou v každé kombinaci úrovní faktorů alespoň 2 měření. Pokud ano, wizard doporučí model s interakcí, jinak model bez interakce.
 
 Po významném výsledku u tří a více skupin se automaticky zobrazí post-hoc srovnání: Tukey HSD (vyvážené skupiny, shodné rozptyly, i po permutačním F-testu), Games-Howell (nestejná n nebo rozptyly, po Welchově nebo Brown-Forsytheově ANOVA) nebo Dunnův test (po Kruskal-Wallisově testu). U opakovaných měření se porovnají všechny dvojice měření párovými testy s Holmovou korekcí. Při n < 10 wizard test normality záměrně vynechá, protože má velmi nízkou sílu (MM_1.9). Podrobnosti jsou v [docs/metody.md](docs/metody.md).
@@ -117,7 +119,7 @@ Aplikaci na GitHub Pages nasazuje workflow `.github/workflows/pages.yml`. Při k
 - Nezávislost měření (např. obě oči jednoho pacienta) aplikace nemůže zkontrolovat, plyne z designu studie.
 - PDF vzniká jen tiskem z prohlížeče, přímý export do souboru PDF chybí.
 - Dvoufaktorová ANOVA nemá post-hoc srovnání úrovní faktorů ani neparametrickou alternativu.
-- Chybí: bootstrap, Bayesovské metody a Fisherův exaktní test (zmiňované v podkladech MM_1.8 a MM_1.9). Úplný plánovaný rozsah je v [docs/metody.md](docs/metody.md).
+- Fisherův exaktní test je jen pro tabulku 2 × 2 (Fisher-Freeman-Halton pro větší tabulky chybí). Bootstrap používá percentilový interval (BCa chybí). Bayesův faktor má pevné apriorní rozdělení (Cauchy, r = 0,707). Úplný plánovaný rozsah je v [docs/metody.md](docs/metody.md).
 - `index.html` z repozitáře nefunguje otevřením z disku (`file://`), protože ES moduly a service worker vyžadují HTTP. Pro provoz z disku slouží offline verze (`RStatistika.html`).
 
 ## Licence

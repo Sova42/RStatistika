@@ -17,12 +17,13 @@
 | 3 | Předpoklady: Shapiro-Wilk, Levene, Q-test, grafy | hotovo; Anderson-Darling a Kolmogorov-Smirnov chybí |
 | 4 | Parametrické testy a ANOVA | hotovo (t-testy, ANOVA Fisher, Welch, Brown-Forsythe, RM-ANOVA, dvoufaktorová) |
 | 5 | Neparametrické a exaktní/permutační testy | hotovo (Mann-Whitney, Wilcoxon, Kruskal-Wallis, Friedman, permutační testy) |
-| 6 | Bootstrap, Bayes, odhady z rozpětí | nezačato |
-| 7 | Wizard (n, normalita, odlehlé hodnoty, párovost, počet skupin) | hotovo pro 7 cílů analýzy |
-| 8 | UI (doporučená metoda, ruční volba, grafy, přehled metod) | hotovo, chybí ruční test na platformách |
+| 6 | Bootstrap, Bayes, odhady z rozpětí | bootstrap (percentilový) a JZS Bayesův faktor hotové; BCa, konjugované modely a odhady z rozpětí chybí |
+| 6a | Kategoriální data | Fisherův exaktní test 2 × 2 a χ² test nezávislosti hotové; McNemar a Fisher-Freeman-Halton chybí |
+| 7 | Wizard (n, normalita, odlehlé hodnoty, párovost, počet skupin) | hotovo pro 8 cílů analýzy |
+| 8 | UI (doporučená metoda, ruční volba, grafy, přehled metod) | hotovo, ručně ověřeno na Windows, macOS, Linuxu a Androidu (iOS chybí) |
 | 9 | Protokol: export HTML a PDF (tisk) | hotovo v češtině; angličtina a export CSV chybí |
-| 10 | PWA offline, balení (Capacitor, Tauri), testy na zařízeních | PWA hotová a nasazená, balení a testy na zařízeních chybí |
-| 11 | Validace, dokumentace, release 1.0 | průběžně |
+| 10 | PWA offline, balení (Capacitor, Tauri), testy na zařízeních | PWA hotová a nasazená, offline verze v jednom HTML (ZIP ke stažení); balení Capacitor/Tauri nerealizováno |
+| 11 | Validace, dokumentace, release | verze 1.5.0 |
 
 ## Rizika
 

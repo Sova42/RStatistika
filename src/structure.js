@@ -11,6 +11,7 @@ export const GOAL_NAMES = {
   multi: 'Tři a více skupin',
   repeated: 'Opakovaná měření',
   twoway: 'Dvoufaktorové srovnání',
+  cat: 'Souvislost dvou kategoriálních proměnných',
 };
 
 const MAX_LEVELS = 20;
@@ -52,6 +53,11 @@ export const REQUIREMENTS = {
     sample: ['osvetlenost_lx;vekova_skupina;rychlost_slov_min', '300;mladi;172', '300;starsi;146', '500;mladi;186', '500;starsi;155'],
     example: 'anova2',
   },
+  cat: {
+    text: 'Dva sloupce se značkami kategorií (např. typ korekce a ano/ne), každý alespoň 2 různé hodnoty. Každý řádek je jeden subjekt; aplikace sama spočítá četnosti.',
+    sample: ['osoba;korekce;suche_oko', 'O01;bryle;ne', 'O02;kontaktni_cocky;ano', 'O03;bryle;ano', 'O04;kontaktni_cocky;ne'],
+    example: 'fisher',
+  },
 };
 
 export const requirementExample = goal => {
@@ -85,6 +91,7 @@ function crossed(ds, a, b) {
   return seen.size === a.levels.length * b.levels.length;
 }
 
+const catWord = n => `${n} ${n < 5 ? 'kategorie' : 'kategorií'}`;
 const levelsWord = n => `${n} ${n < 5 ? 'úrovně' : 'úrovní'}`;
 
 const list = names => names.map(n => `„${n}“`).join(', ');
@@ -143,6 +150,11 @@ export function feasibleGoals(ds) {
   res.twoway = pair
     ? { ok: true, text: `hodnoty „${pair.v[0]}“ podle faktorů „${pair.a.name}“ (${levelsWord(pair.a.levels.length)}) a „${pair.b.name}“ (${levelsWord(pair.b.levels.length)})`, design: { factorA: pair.a.name, factorB: pair.b.name, valueCol: pair.v[0] } }
     : { ok: false, text: groups.length < 2 ? 'chybí dva sloupce se značkami faktorů' : 'sloupce se značkami nepokrývají všechny kombinace úrovní' };
+
+  const cats = [...groups.filter(g => !g.numeric), ...groups.filter(g => g.numeric)];
+  res.cat = cats.length >= 2
+    ? { ok: true, text: `četnosti kombinací „${cats[0].name}“ (${catWord(cats[0].levels.length)}) × „${cats[1].name}“ (${catWord(cats[1].levels.length)})`, design: { factorA: cats[0].name, factorB: cats[1].name } }
+    : { ok: false, text: 'chybí dva sloupce se značkami kategorií (každý alespoň 2 různé hodnoty, které se opakují)' };
 
   return Object.keys(GOAL_NAMES).map(goal => ({ goal, name: GOAL_NAMES[goal], ...res[goal] }));
 }

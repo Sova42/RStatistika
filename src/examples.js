@@ -27,6 +27,20 @@ export const EXAMPLES = {
     setup: 'hodnoty: osvetlenost_lx, μ0 = 1000',
     design: { goal: 'one', valueCol: 'osvetlenost_lx', mu0: 1000 },
   },
+  boot1: {
+    manual: true,
+    file: 'luxmetr-kalibrace-normal.csv', field: 'fotometrie',
+    title: 'Luxmetr: 20 měření na světelném normálu 1000 lx',
+    setup: 'hodnoty: osvetlenost_lx, μ0 = 1000',
+    design: { goal: 'one', valueCol: 'osvetlenost_lx', mu0: 1000 },
+  },
+  bayes1: {
+    manual: true,
+    file: 'zbytkova-refrakce-po-operaci.csv', field: 'optometrie',
+    title: 'Zbytková refrakce 8 očí po refrakční operaci',
+    setup: 'hodnoty: sfericky_ekvivalent_D, μ0 = 0',
+    design: { goal: 'one', valueCol: 'sfericky_ekvivalent_D', mu0: 0 },
+  },
   perm2: {
     file: 'osvetlenost-led-zarivka.csv', field: 'fotometrie',
     title: 'Osvětlenost pracovní roviny, LED a zářivková svítidla (6 + 6)',
@@ -52,6 +66,20 @@ export const EXAMPLES = {
     setup: 'skupiny: skupina, hodnoty: doba_adaptace_s',
     design: { goal: 'two', groupCol: 'skupina', valueCol: 'doba_adaptace_s' },
   },
+  boot2: {
+    manual: true,
+    file: 'doba-adaptace-na-tmu.csv', field: 'optometrie',
+    title: 'Doba adaptace na tmu, zdraví a pacienti s glaukomem (15 + 15)',
+    setup: 'skupiny: skupina, hodnoty: doba_adaptace_s',
+    design: { goal: 'two', groupCol: 'skupina', valueCol: 'doba_adaptace_s' },
+  },
+  bayes2: {
+    manual: true,
+    file: 'osvetlenost-led-zarivka.csv', field: 'fotometrie',
+    title: 'Osvětlenost pracovní roviny, LED a zářivková svítidla (6 + 6)',
+    setup: 'skupiny: svitidlo, hodnoty: osvetlenost_lx',
+    design: { goal: 'two', groupCol: 'svitidlo', valueCol: 'osvetlenost_lx' },
+  },
   permpaired: {
     file: 'efekt-figury-mala-sada.csv', field: 'optometrie',
     title: 'Průměr zornice bez fixační figury a s ní (6 osob)',
@@ -70,6 +98,32 @@ export const EXAMPLES = {
     title: 'Dva luxmetry na stejných 14 místech',
     setup: 'první měření: luxmetr_A_lx, druhé: luxmetr_B_lx',
     design: { goal: 'paired', valueCol: 'luxmetr_A_lx', col2: 'luxmetr_B_lx' },
+  },
+  bootpaired: {
+    manual: true,
+    file: 'dva-luxmetry-stejna-mista.csv', field: 'fotometrie',
+    title: 'Dva luxmetry na stejných 14 místech',
+    setup: 'první měření: luxmetr_A_lx, druhé: luxmetr_B_lx',
+    design: { goal: 'paired', valueCol: 'luxmetr_A_lx', col2: 'luxmetr_B_lx' },
+  },
+  bayespaired: {
+    manual: true,
+    file: 'efekt-figury-mala-sada.csv', field: 'optometrie',
+    title: 'Průměr zornice bez fixační figury a s ní (6 osob)',
+    setup: 'první měření: bez_figury_mm, druhé: s_figurou_mm',
+    design: { goal: 'paired', valueCol: 'bez_figury_mm', col2: 's_figurou_mm' },
+  },
+  fisher: {
+    file: 'suche-oko-cocky-bryle.csv', field: 'optometrie',
+    title: 'Suché oko u nositelů kontaktních čoček a brýlí (19 osob)',
+    setup: 'řádková proměnná: korekce, sloupcová: suche_oko',
+    design: { goal: 'cat', factorA: 'korekce', factorB: 'suche_oko' },
+  },
+  chi2: {
+    file: 'barva-svetla-hodnoceni.csv', field: 'fotometrie',
+    title: 'Hodnocení světla podle teploty chromatičnosti (90 respondentů)',
+    setup: 'řádková proměnná: teplota_chromaticnosti, sloupcová: hodnoceni',
+    design: { goal: 'cat', factorA: 'teplota_chromaticnosti', factorB: 'hodnoceni' },
   },
   permF: {
     file: 'svetelny-tok-led-dodavatele.csv', field: 'fotometrie',
@@ -160,7 +214,7 @@ export const exampleFiles = () => [...new Set(Object.values(EXAMPLES).map(e => e
 
 const GOAL_NAMES = {
   one: 'Jednovýběrový test', two: 'Dvě nezávislé skupiny', paired: 'Párové srovnání',
-  multi: 'Tři a více skupin', repeated: 'Opakovaná měření', twoway: 'Dvoufaktorové srovnání',
+  multi: 'Tři a více skupin', repeated: 'Opakovaná měření', twoway: 'Dvoufaktorové srovnání', cat: 'Kategoriální data',
 };
 
 export const MANUAL = '; wizard doporučí jinou metodu, tuto zvolte v „Ostatní metody“';

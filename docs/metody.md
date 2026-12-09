@@ -82,6 +82,25 @@ Data jsou v širokém formátu: řádek je osoba, každé měření je jeden slo
 
 - **Dvoufaktorová ANOVA** (`models.js`): regresní model s kódováním součtem nula a součty čtverců typu III, takže funguje i pro nevyvážený návrh. Model s interakcí vyžaduje alespoň 2 měření v každé kombinaci úrovní, model bez interakce stačí s jedním. Výsledkem je tabulka ANOVA s parciálním η² a tabulka průměrů v buňkách. Post-hoc srovnání ani neparametrická alternativa zatím nejsou.
 
+## Kategoriální data (kontingenční tabulka)
+
+Dva sloupce se značkami kategorií, každý řádek je jeden subjekt; aplikace sestaví tabulku četností (`categorical.js`).
+
+- **Fisherův exaktní test** (`categorical.js`): tabulka 2 × 2, oboustranná p-hodnota jako součet pravděpodobností hypergeometrických tabulek, které nejsou pravděpodobnější než pozorovaná (shodně se `scipy.stats.fisher_exact`), poměr šancí. Doporučený, pokud je některá očekávaná četnost menší než 5.
+- **χ² test nezávislosti** (`categorical.js`): Pearsonův test pro libovolnou tabulku, u 2 × 2 s Yatesovou opravou (shodně se `scipy.stats.chi2_contingency`). Upozorní, pokud je víc než 20 % očekávaných četností pod 5. Cramérovo V.
+- Protokol obsahuje pozorované četnosti, řádková procenta a očekávané četnosti.
+
+## Bootstrap
+
+Neparametrický bootstrap s 10 000 převzorkováními a pevným seedem (`resampling.js`, Efron a Tibshirani 1993). Wizard ho nedoporučuje sám, lze ho zvolit v „Ostatních metodách“. Při n < 8 je označen jako nespolehlivý (MM_1.9).
+
+- **Bootstrap průměru** (jeden výběr) a **průměru rozdílů** (páry): percentilový interval spolehlivosti (1 − α) a p-hodnota testu H0: μ = μ0 ze souboru posunutého na průměr μ0.
+- **Bootstrap rozdílu průměrů** (dvě skupiny): převzorkování uvnitř skupin, percentilový interval a p-hodnota z obou skupin posunutých na společný průměr (alg. 16.2).
+
+## Bayesův t-test
+
+JZS Bayesův faktor (Rouder et al. 2009) s Cauchyho apriorním rozdělením velikosti efektu, škála r = √2/2 (shodně s výchozím nastavením R BayesFactor), numerická integrace (`bayes.js`). Pro jeden výběr, páry (na rozdílech) a dvě skupiny (sdružený rozptyl). Výsledek je BF10 a BF01 se slovní interpretací podle Lee a Wagenmakers (2013): nad 3 středně silný doklad pro H1, pod 1/3 pro H0. Na rozdíl od p-hodnoty umí doložit i shodu. Wizard ho nedoporučuje sám; předpokládá přibližnou normalitu.
+
 ## Post-hoc srovnání
 
 Zobrazují se, pokud je celkový test významný.
@@ -103,7 +122,7 @@ Při n < 10 je test shody rozptylů jen informativní, takže o volbě rozhoduje
 
 ## Velikost efektu
 
-Rozdíl průměrů a Cohenovo d (dvě skupiny), průměr rozdílů a dz (páry a jednovýběrový test, kde rozdíl je odchylka od μ0), η² (tři a více skupin), parciální η² (opakovaná měření a dvoufaktorová ANOVA), Kendallovo W (Friedmanův test).
+Rozdíl průměrů a Cohenovo d (dvě skupiny), průměr rozdílů a dz (páry a jednovýběrový test, kde rozdíl je odchylka od μ0), η² (tři a více skupin), parciální η² (opakovaná měření a dvoufaktorová ANOVA), Kendallovo W (Friedmanův test), Cramérovo V a poměr šancí (kontingenční tabulka), standardizovaná velikost efektu δ (Bayesův t-test).
 
 ## Ověření
 
@@ -123,6 +142,10 @@ Automatické testy porovnávají výsledky s referencemi. Referenční hodnoty b
 | Párový permutační test | příklad IOP v MM_1.9 (p = 4/64 a 2/64) |
 | Dean-Dixonův test | příklad keratometrie v MM_1.9 (Q = 0,792) |
 | Permutační F-test | nezávislý přesný výpočet ze všech 756 756 rozdělení (p = 0,0322) |
+| Fisherův exaktní test | `scipy.stats.fisher_exact` (oboustranný i jednostranné, poměr šancí) |
+| χ² test nezávislosti, Cramérovo V | `scipy.stats.chi2_contingency`, `scipy.stats.contingency.association` |
+| JZS Bayesův faktor | R BayesFactor (data sleep: BF10 = 17,25888) a numerická integrace `scipy.integrate.quad` |
+| Bootstrap | `scipy.stats.bootstrap` (percentilový interval, shoda v rámci Monte Carlo chyby) |
 
 Kvůli numerické aproximaci funkce chyb (přesnost kolem 10⁻⁷) a integraci studentizovaného rozpětí odpovídají p-hodnoty referencím jen na přibližně 10⁻⁵. U velmi malých p-hodnot (pod 10⁻⁶) proto nejsou číslice spolehlivé.
 

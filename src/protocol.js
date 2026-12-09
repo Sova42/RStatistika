@@ -8,12 +8,14 @@ const cell = c => (typeof c === 'number' ? num(c) : esc(c));
 
 export function renderReportBody(r) {
   const h = [];
-  h.push(`<h2>Data a popis skupin</h2>`);
-  h.push('<table><tr><th>Skupina</th><th>n</th><th>chybí</th><th>průměr</th><th>SD</th><th>min</th><th>Q1</th><th>medián</th><th>Q3</th><th>max</th></tr>');
-  for (const g of r.groups) {
-    h.push(`<tr><td>${esc(g.name)}</td>${['n', 'missing', 'mean', 'sd', 'min', 'q1', 'median', 'q3', 'max'].map(k => `<td>${num(g[k])}</td>`).join('')}</tr>`);
+  if (r.groups.length) {
+    h.push(`<h2>Data a popis skupin</h2>`);
+    h.push('<table><tr><th>Skupina</th><th>n</th><th>chybí</th><th>průměr</th><th>SD</th><th>min</th><th>Q1</th><th>medián</th><th>Q3</th><th>max</th></tr>');
+    for (const g of r.groups) {
+      h.push(`<tr><td>${esc(g.name)}</td>${['n', 'missing', 'mean', 'sd', 'min', 'q1', 'median', 'q3', 'max'].map(k => `<td>${num(g[k])}</td>`).join('')}</tr>`);
+    }
+    h.push('</table>');
   }
-  h.push('</table>');
   if (r.checks.length) {
     h.push('<h2>Kontrola předpokladů</h2><ul>');
     for (const c of r.checks) {
@@ -32,7 +34,9 @@ export function renderReportBody(r) {
     h.push('<h2>Výsledek</h2><ul>');
     h.push(`<li>Metoda: ${esc(x.method)}</li>`);
     if (x.statistic) h.push(`<li>Statistika: ${Object.entries(x.statistic).map(([k, v]) => `${esc(k)} = ${num(v)}`).join(', ')}</li>`);
-    if (Number.isFinite(x.p)) h.push(`<li>p-hodnota (oboustranná): <b>${fmtP(x.p)}</b>${x.exact === true ? ` (přesná, ${x.permutations} permutací)` : x.exact === false ? ` (Monte Carlo, ${x.permutations} simulací)` : ''}</li>`);
+    if (x.bf10 !== undefined) h.push(`<li>Bayesův faktor: <b>BF10 = ${num(x.bf10, 3)}</b>, BF01 = ${num(x.bf01, 3)} (${esc(x.interpretation)})</li>`);
+    if (x.ci) h.push(`<li>${num(x.ci.level * 100, 1)}% interval spolehlivosti (bootstrap, percentilový) pro ${esc(x.ci.label)}: [${num(x.ci.lo)}; ${num(x.ci.hi)}]</li>`);
+    if (Number.isFinite(x.p)) h.push(`<li>p-hodnota (oboustranná): <b>${fmtP(x.p)}</b>${x.exact === true ? ` (přesná, ${x.permutations} permutací)` : x.exact === false ? ` (Monte Carlo, ${x.permutations} simulací)` : x.bootstrap ? ` (bootstrap, ${x.bootstrap} převzorkování)` : ''}</li>`);
     if (x.pOneSided !== undefined) h.push(`<li>p-hodnota (jednostranná): ${fmtP(x.pOneSided)}</li>`);
     if (x.effect) h.push(`<li>Velikost efektu: ${Object.entries(x.effect).map(([k, v]) => `${esc(k)} = ${num(v)}`).join(', ')}</li>`);
     if (x.reference) h.push(`<li>Orientačně ${esc(x.reference.method)}: F(${num(x.reference.df1)}; ${num(x.reference.df2)}) = ${num(x.reference.F)}, p = ${fmtP(x.reference.p)}</li>`);

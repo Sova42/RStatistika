@@ -1,12 +1,12 @@
-const CACHE = 'rstatistika-v21';
+const CACHE = 'rstatistika-v22';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-maskable.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
   'src/app.js', 'src/csv.js', 'src/wizard.js', 'src/methods.js', 'src/protocol.js',
   'src/charts.js', 'src/samples.js', 'src/styles.css', 'src/overview.js', 'src/overview.css',
   'src/stats/descriptive.js', 'src/stats/distributions.js', 'src/stats/tests.js', 'src/stats/extra.js',
-  'src/stats/assumptions.js', 'src/stats/smallsample.js', 'src/stats/exact.js', 'src/stats/outliers.js', 'src/stats/posthoc.js', 'src/stats/dunn.js', 'src/stats/variants.js', 'src/stats/models.js', 'src/examples.js', 'src/zip.js', 'src/structure.js', 'src/version.js',
-  'examples/amplituda-akomodace-den.csv', 'examples/doba-adaptace-na-tmu.csv', 'examples/doba-nabehu-vybojek.csv',
+  'src/stats/assumptions.js', 'src/stats/smallsample.js', 'src/stats/exact.js', 'src/stats/outliers.js', 'src/stats/posthoc.js', 'src/stats/dunn.js', 'src/stats/variants.js', 'src/stats/models.js', 'src/stats/categorical.js', 'src/stats/resampling.js', 'src/stats/bayes.js', 'src/examples.js', 'src/zip.js', 'src/structure.js', 'src/version.js',
+  'examples/amplituda-akomodace-den.csv', 'examples/barva-svetla-hodnoceni.csv', 'examples/suche-oko-cocky-bryle.csv', 'examples/doba-adaptace-na-tmu.csv', 'examples/doba-nabehu-vybojek.csv',
   'examples/dva-luxmetry-stejna-mista.csv', 'examples/efekt-figury-mala-sada.csv', 'examples/hodnoceni-osleni-svitidla.csv',
   'examples/jas-monitoru-tri-modely.csv', 'examples/kontrastni-citlivost-jas.csv', 'examples/luxmetr-kalibrace-normal.csv',
   'examples/merny-vykon-led-zarovek.csv', 'examples/nitroocni-tlak-tonometry.csv', 'examples/oci-korekce-populace.csv',

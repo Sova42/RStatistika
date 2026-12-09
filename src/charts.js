@@ -13,7 +13,11 @@ export function niceTicks(min, max, count = 5) {
   const step = (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p;
   const lo = Math.floor(min / step + 1e-9) * step, hi = Math.ceil(max / step - 1e-9) * step;
   const ticks = [];
-  for (let v = lo; v <= hi + step / 2; v += step) ticks.push(Number(v.toPrecision(12)));
+  // Násobek kroku místo sčítání: součet desetinných čísel by u nuly dal např. -5,55e-17.
+  for (let i = 0; lo + i * step <= hi + step / 2; i++) {
+    const v = Number((lo + i * step).toPrecision(12));
+    ticks.push(Math.abs(v) < step * 1e-9 ? 0 : v);
+  }
   return { ticks, lo: ticks[0], hi: ticks[ticks.length - 1] };
 }
 
