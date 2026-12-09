@@ -2,7 +2,7 @@
 
 ```
 RStatistika/
-  docs/            METODY.md PLAN.md STRUKTURA.md
+  docs/            metody.md PLAN.md STRUKTURA.md
   public/          manifest.webmanifest, sw.js, icons/
   src/
     core/          distributions/, descriptive, uncertainty, regression, fpc, ranks, rng

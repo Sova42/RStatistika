@@ -1,8 +1,12 @@
-# Implementované metody
+# Metody RStatistiky
+
+Dokument má dvě části. První popisuje metody, které jsou už implementované, a pravidla, podle kterých mezi nimi wizard vybírá. Druhá je katalog celého plánovaného rozsahu podle výuky.
 
 Všechny metody jsou v `src/stats/` a nezávisí na DOM. Wizard (`src/wizard.js`) je spojuje do rozhodovacího postupu.
 
 ## Zdroje pravidel
+
+Katalog metod vychází z podkladů Vyuka/MM_1.2–MM_1.10. Podklady MM_1.6 a MM_1.7 byly načteny jen částečně.
 
 | Dokument | Co z něj wizard používá |
 |---|---|
@@ -10,7 +14,22 @@ Všechny metody jsou v `src/stats/` a nezávisí na DOM. Wizard (`src/wizard.js`
 | MM_1.9 | Pro n < 10 nevyužívat test normality ani bootstrap, použít exaktní permutační testy, Dean-Dixonův Q-test na hrubé chyby, zobrazit všechna měření |
 | MM_1.10 | Volba metody pro tři a více skupin (ANOVA + Tukey, permutační F, Welchova ANOVA + Games-Howell), nestejná n a rozptyly, nezávislost měření |
 
-Podklady MM_1.5 a 1.7 se při tvorbě nepodařilo načíst, takže z nich wizard nevychází.
+Podklady MM_1.5 a 1.7 se při tvorbě wizardu nepodařilo načíst, takže z nich wizard nevychází.
+
+### Vhodnost metod podle velikosti výběru
+
+| Metoda | n = 5–8 | n = 10–20 | n > 30 |
+|---|---|---|---|
+| Exaktní permutační test | ideální | vhodný | Monte Carlo |
+| Dean-Dixon, rozpětí | ideální | omezeně | nevhodný |
+| Bayes s priorem | velmi vhodný | vhodný | vhodný |
+| Bootstrap | nespolehlivý | s opatrností | spolehlivý |
+| Testy normality a chí-kvadrát | nepoužitelné | nízká síla | vhodné |
+| t-test | jen při normalitě | vhodný | ideální |
+
+---
+
+# Část 1: Implementované metody
 
 ## Popisná statistika
 
@@ -76,3 +95,21 @@ Automatické testy porovnávají výsledky s referencemi. Referenční hodnoty b
 | Permutační F-test | nezávislý přesný výpočet ze všech 756 756 rozdělení (p = 0,0322) |
 
 Kvůli numerické aproximaci funkce chyb (přesnost kolem 10⁻⁷) a integraci studentizovaného rozpětí odpovídají p-hodnoty referencím jen na přibližně 10⁻⁵. U velmi malých p-hodnot (pod 10⁻⁶) proto nejsou číslice spolehlivé.
+
+---
+
+# Část 2: Plánovaný rozsah
+
+**M** znamená minimum z výuky, **D** doplněk.
+
+- **A Import a příprava**: CSV (oddělovač, čárka, kódování), typy sloupců, chybějící hodnoty, zaokrouhlení dle nejistoty, hrubé chyby (M)
+- **B Popisná statistika a nejistoty**: průměr, medián, SD, kvartily, SE, nejistota A/B, šíření nejistot, MNČ/regrese, FPC, rozdělení (Bernoulli, binomické, Poisson, rovnoměrné, normální), odhad z rozpětí (Lord), Hornův pivot (M); šikmost, špičatost, rozšířená nejistota (D)
+- **C Předpoklady**: histogram, Q-Q, P-P, Shapiro-Wilk, Anderson-Darling, Kolmogorov-Smirnov, Levene, F-test, Bartlett, Dean-Dixon Q-test, varování u n < 10 (M); Jarque-Bera, Lilliefors, Grubbs, MAD (D)
+- **D Parametrické testy**: Z, t jednovýběrový, pooled, Welch, párový, IS (M); velikost efektu, síla, plánování n, test podílu (D)
+- **E ANOVA**: jednofaktorová, η², ω², Tukey HSD, Welchova ANOVA + Games-Howell, RM ANOVA, DOE 2^k (M); dvoufaktorová, Holm/Bonferroni, smíšené modely (D)
+- **F Neparametrické**: Wilcoxon (1 výběr, signed-rank), Mann-Whitney, Kruskal-Wallis, Friedman, Hodges-Lehmann (M); Dunn, Nemenyi, Spearman, Kendall, znaménkový test (D)
+- **G Permutační a exaktní**: permutační t, párový permutační, permutační F, Fisher 2×2, minimální dosažitelné p (M); permutační korelace, Fisher-Freeman-Halton (D)
+- **H Bootstrap**: neparametrický, parametrický, blokový, IS percentilový/normální/bootstrap-t, varování pod n = 8 (M); BCa (D)
+- **I Rozdělení a kategorie**: chí-kvadrát shody a nezávislosti, KS 1/2 výběr (M); fit rozdělení, McNemar (D)
+- **J Bayes**: konjugovaný normální model (M); Beta-binomický, Bayes factor (D)
+- **K Protokol**: identifikace, cíl, metody, data, výpočty, nejistoty, výsledky, grafy, závěr; zobrazit všechna data u n < 10, medián + R + přesný IS, velikost efektu, metoda volená předem
