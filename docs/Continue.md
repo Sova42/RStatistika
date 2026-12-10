@@ -9,7 +9,7 @@ Pracovní poznámky: poznatky o aplikaci, nalezené chyby, úkoly a postup jejic
 
 ## Aktuální stav (2026-12-09, verze 1.5.0)
 
-- **Online:** https://sova42.github.io/RStatistika/ (GitHub Pages, cache `sw.js` v23). Autor ověřil na Windows, macOS, Linuxu a Androidu.
+- **Online:** https://sova42.github.io/RStatistika/ (GitHub Pages, cache `sw.js` v24). Autor ověřil na Windows, macOS, Linuxu a Androidu.
 - **Offline verze:** https://sova42.github.io/RStatistika/RStatistika-offline.zip, sestavuje se při každém nasazení (`tools/build-offline.mjs`).
 - **Poslední funkční změna:** `f914229` na `main` (nové metody), CI (Ubuntu a Windows × Node 22, 24, 26) i nasazení úspěšné. Testy 157/157.
 
@@ -49,6 +49,8 @@ Pracovní poznámky: poznatky o aplikaci, nalezené chyby, úkoly a postup jejic
 4. Případně balení přes Capacitor (Android, iOS) nebo Tauri/Electron (desktop), pokud bude potřeba aplikace z obchodu nebo bez prohlížeče.
 
 ## Postup řešení (log)
+
+- **2026-12-10:** Přepínač organizace dat: pořadí „Po řádcích“, „Ve sloupci“ (výchozí po řádcích). Při volbě „Ve sloupci“ přehled ukazuje jen řádek s počty, hlavičku a prvních 5 číselných sloupců, zbytek jen počtem. `sw.js` v24.
 
 - **2026-12-10:** Pod přehledem načteného souboru přepínač „Organizace dat“ (Ve sloupci / Po řádcích, výchozí po řádcích). Volba „Ve sloupci“ převede data (`transposeRows` v `csv.js`: názvy sloupců se stanou značkou subjektu, textový první sloupec novou hlavičkou, jinak `mereni_1…`) a znovu sestaví přehled, cíle i krok 2; protokol uvádí převod u názvu souboru. Ověřeno v headless Edge. `sw.js` v23, testy 159/159.
 

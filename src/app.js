@@ -17,6 +17,7 @@ const fmt = v => (Number.isFinite(v) ? v.toLocaleString('cs-CZ', { maximumFracti
 let ds = null, fileName = '', lastReport = null, lastExtra = '', printFrame = null;
 let userMethod = null, othersOpen = false, suggestion = null, colInputs = [];
 let rawRows = null, orientation = 'rows';
+const PREVIEW_COLS = 5;
 
 const GOAL_HINTS = {
   describe: 'Jen popíše data: počet, průměr, směrodatnou odchylku a kvartily. Nic netestuje.',
@@ -299,11 +300,15 @@ function loadDataset() {
   ds = toDataset(orientation === 'cols' ? transposeRows(rawRows) : rawRows);
   const numeric = ds.columns.filter(c => c.type === 'numeric');
   const head = ['name', 'n', 'missing', 'mean', 'sd', 'min', 'q1', 'median', 'q3', 'max'];
-  const cells = [head, ...numeric.map(c => { const s = { name: c.name, ...summary(c.values) }; return head.map(h => (h === 'name' ? s.name : fmt(s[h]))); })];
+  // Po převodu ze sloupců může vzniknout mnoho sloupců: přehled pak ukáže jen několik prvních.
+  const shown = orientation === 'cols' ? numeric.slice(0, PREVIEW_COLS) : numeric;
+  const cells = [head, ...shown.map(c => { const s = { name: c.name, ...summary(c.values) }; return head.map(h => (h === 'name' ? s.name : fmt(s[h]))); })];
   const widths = head.map((_, j) => Math.max(...cells.map(r => r[j].length)));
   const note = orientation === 'cols' ? ' (po převodu ze sloupců na řádky)' : '';
+  const rest = numeric.length - shown.length;
   $('preview').textContent = `Řádků: ${ds.nRows}, sloupců: ${ds.columns.length}${note}\n\n` +
-    cells.map(r => r.map((v, j) => (j === 0 ? v.padEnd(widths[j]) : v.padStart(widths[j]))).join('  ')).join('\n');
+    cells.map(r => r.map((v, j) => (j === 0 ? v.padEnd(widths[j]) : v.padStart(widths[j]))).join('  ')).join('\n') +
+    (rest > 0 ? `\n… další číselné sloupce neuvedeny: ${rest}` : '');
   $('preview-hint').hidden = false;
   renderPreviewGoals();
   fillSelect($('value'), numeric);
