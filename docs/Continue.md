@@ -7,7 +7,7 @@ Pracovní poznámky: poznatky o aplikaci, nalezené chyby, úkoly a postup jejic
 - Webová aplikace provozovatelná na Windows, Linuxu, macOS, Androidu i iOS.
 - Po konverzi musí jít provozovat offline.
 
-## Aktuální stav (2026-12-09, verze 1.5.0)
+## Aktuální stav (2026-12-10, verze 1.6.1)
 
 - **Online:** https://sova42.github.io/RStatistika/ (GitHub Pages, cache `sw.js` v24). Autor ověřil na Windows, macOS, Linuxu a Androidu.
 - **Offline verze:** https://sova42.github.io/RStatistika/RStatistika-offline.zip, sestavuje se při každém nasazení (`tools/build-offline.mjs`).
@@ -50,6 +50,7 @@ Pracovní poznámky: poznatky o aplikaci, nalezené chyby, úkoly a postup jejic
 
 ## Postup řešení (log)
 
+- **2026-12-10:** Verze 1.6.1 (`package.json`, `src/version.js`, README). Pravidlo: při zavedení nové funkce se zvyšuje číslo verze. `sw.js` v27.
 - **2026-12-10:** „Wilcoxonův znaménkový test“ přejmenován na „Wilcoxonův párový test znaménkových pořadí“: jde o signed-rank test, „znaménkový test“ je jiný test (sign test).
 - **2026-12-10:** Revize výběru cílů a hlášek (všechny vzorové soubory × všechny cíle): číselný sloupec je značka skupiny jen tehdy, když se každá jeho hodnota opakuje (hodnocení 1–9 v širokém formátu už není „skupina“); párové a opakované měření nepočítá číselný faktor jako měření; u více skupin se navrhne faktor s nejméně úrovněmi (tonometr, ne pacient). Hlášky: odkaz na správný cíl (2 ↔ 3+ skupiny), „Není vybrán sloupec“ místo `Sloupec "undefined"`, kontingenční tabulka odmítne identifikátory a měřené hodnoty, upozornění na tytéž subjekty ve více skupinách, u dvoufaktorové ANOVA správný text při zamítnuté normalitě. V kroku 2 se u neproveditelného cíle ukáže důvod ze struktury souboru. `sw.js` v26, testy 164/164.
 - **2026-12-10:** Srozumitelnější chyba u cílů „Dvě skupiny“ / „Tři a více skupin“, když zvolený sloupec skupin má každou hodnotu jen jednou (široký formát, např. `hodnoceni-osleni-svitidla.csv` se sloupcem `pozorovatel`): hláška vysvětlí, že nejde o značku skupiny, a odkáže na „Opakovaná měření“ / „Párové srovnání“. Jinak hláška vyjmenuje skupiny s jediným měřením. `sw.js` v25, testy 160/160.
