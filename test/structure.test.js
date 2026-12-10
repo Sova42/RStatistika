@@ -86,3 +86,24 @@ test('navržené sloupce pro krok 2 vedou u vzorových souborů k výpočtu bez 
   assert.deepEqual(tw.find(x => x.goal === 'twoway').design, { factorA: 'osvetlenost_lx', factorB: 'vekova_skupina', valueCol: 'rychlost_slov_min' });
   assert.equal(tw.find(x => x.goal === 'one').design.valueCol, 'rychlost_slov_min');
 });
+
+test('převod organizace ve sloupcích na řádky: první sloupec s popisky měření je nová hlavička', async () => {
+  const { transposeRows } = await import('../src/csv.js');
+  const rows = parseCSV('mereni;P01;P02;P03\nrano;1,02;0,86;1,04\nvecer;1,04;0,85;1,16\n');
+  const t = transposeRows(rows);
+  assert.deepEqual(t, [['mereni', 'rano', 'vecer'], ['P01', '1,02', '1,04'], ['P02', '0,86', '0,85'], ['P03', '1,04', '1,16']]);
+  const ds = toDataset(t);
+  assert.equal(ds.nRows, 3);
+  assert.deepEqual(ds.columns.map(c => c.type), ['categorical', 'numeric', 'numeric']);
+  assert.ok(okGoals(ds).includes('paired'));
+  assert.equal(toDataset(rows).nRows, 2);
+});
+
+test('převod organizace ve sloupcích bez popisků měření pojmenuje měření', async () => {
+  const { transposeRows } = await import('../src/csv.js');
+  const t = transposeRows(parseCSV('P01;P02\n1,5;2,5\n3;4\n5;\n'));
+  assert.deepEqual(t, [['subjekt', 'mereni_1', 'mereni_2', 'mereni_3'], ['P01', '1,5', '3', '5'], ['P02', '2,5', '4', '']]);
+  const ds = toDataset(t);
+  assert.equal(ds.columns[3].missing, 1);
+  assert.ok(okGoals(ds).includes('repeated'));
+});

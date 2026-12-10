@@ -49,6 +49,32 @@ export function detectDecimal(rows) {
   return comma > dot ? ',' : '.';
 }
 
+// Převede soubor organizovaný „ve sloupcích“ (každý sloupec je jeden subjekt, jeho měření pod sebou)
+// na organizaci „po řádcích“ (každý řádek je jeden subjekt), se kterou pracuje další zpracování.
+// Názvy sloupců se stanou první sloupcem (značka subjektu). Má-li první sloupec textové popisky měření,
+// stanou se novou hlavičkou; jinak se měření pojmenují mereni_1, mereni_2, …
+export function transposeRows(rows) {
+  if (!rows.length) return [];
+  const width = Math.max(...rows.map(r => r.length));
+  const body = rows.slice(1);
+  const decimal = detectDecimal(rows);
+  const labeled = body.some(r => {
+    const v = (r[0] ?? '').trim();
+    return v !== '' && !/^(na|n\/a|nan|null)$/i.test(v) && !Number.isFinite(toNumber(v, decimal));
+  });
+  const cell = (r, j) => (r[j] ?? '').trim();
+  if (labeled) {
+    const out = [];
+    for (let j = 0; j < width; j++) out.push(rows.map(r => cell(r, j)));
+    out[0][0] = out[0][0] || 'subjekt';
+    return out;
+  }
+  const header = ['subjekt', ...body.map((_, i) => `mereni_${i + 1}`)];
+  const out = [header];
+  for (let j = 0; j < width; j++) out.push([cell(rows[0], j) || `sloupec_${j + 1}`, ...body.map(r => cell(r, j))]);
+  return out;
+}
+
 export function toDataset(rows) {
   const decimal = detectDecimal(rows);
   const [header, ...body] = rows;

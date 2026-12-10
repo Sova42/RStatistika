@@ -1,4 +1,4 @@
-import { parseCSV, toDataset } from './csv.js';
+import { parseCSV, toDataset, transposeRows } from './csv.js';
 import { summary } from './stats/descriptive.js';
 import { analyze, suggestMethods } from './wizard.js';
 import { renderReportBody, renderProtocol, fmtP } from './protocol.js';
@@ -16,6 +16,7 @@ if ($('app-version')) $('app-version').textContent = `Verze ${VERSION}.`;
 const fmt = v => (Number.isFinite(v) ? v.toLocaleString('cs-CZ', { maximumFractionDigits: 4 }) : '-');
 let ds = null, fileName = '', lastReport = null, lastExtra = '', printFrame = null;
 let userMethod = null, othersOpen = false, suggestion = null, colInputs = [];
+let rawRows = null, orientation = 'rows';
 
 const GOAL_HINTS = {
   describe: 'Jen popíše data: počet, průměr, směrodatnou odchylku a kvartily. Nic netestuje.',
@@ -254,19 +255,54 @@ function resultHint(r) {
 }
 
 function buildProtocol() {
-  return renderProtocol(lastReport, { fileName, date: new Date().toLocaleString('cs-CZ'), extraHtml: lastExtra });
+  const name = orientation === 'cols' ? `${fileName} (data ve sloupcích, převedena na řádky)` : fileName;
+  return renderProtocol(lastReport, { fileName: name, date: new Date().toLocaleString('cs-CZ'), extraHtml: lastExtra });
+}
+
+const ORIENT_HINTS = {
+  rows: 'Po řádcích: každý řádek je jeden subjekt (např. pacient) a jeho měření jsou vedle sebe ve sloupcích. S touto organizací aplikace pracuje, data se nepřevádějí.',
+  cols: 'Ve sloupci: každý sloupec je jeden subjekt (např. pacient) a jeho měření jsou pod sebou. Data byla automaticky převedena na organizaci po řádcích (řádky ↔ sloupce), přehled výše i cíle níže odpovídají převedeným datům.',
+};
+
+function setOrientation(o) {
+  orientation = o;
+  for (const b of document.querySelectorAll('#orient-row [data-orient]')) b.setAttribute('aria-checked', String(b.dataset.orient === o));
+  $('orient-hint').textContent = ORIENT_HINTS[o];
+}
+
+for (const b of document.querySelectorAll('#orient-row [data-orient]')) {
+  b.addEventListener('click', () => {
+    if (b.dataset.orient === orientation) return;
+    setOrientation(b.dataset.orient);
+    if (rawRows) loadDataset();
+  });
+  b.addEventListener('keydown', ev => {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(ev.key)) return;
+    ev.preventDefault();
+    const other = document.querySelector(`#orient-row [data-orient="${orientation === 'rows' ? 'cols' : 'rows'}"]`);
+    other.focus();
+    other.click();
+  });
 }
 
 $('file').addEventListener('change', async ev => {
   const f = ev.target.files[0];
   if (!f) return;
   fileName = f.name;
-  ds = toDataset(parseCSV(await f.text()));
+  rawRows = parseCSV(await f.text());
+  setOrientation('rows');
+  $('orient-row').hidden = false;
+  loadDataset();
+});
+
+function loadDataset() {
+  ds = toDataset(orientation === 'cols' ? transposeRows(rawRows) : rawRows);
   const numeric = ds.columns.filter(c => c.type === 'numeric');
   const head = ['name', 'n', 'missing', 'mean', 'sd', 'min', 'q1', 'median', 'q3', 'max'];
   const cells = [head, ...numeric.map(c => { const s = { name: c.name, ...summary(c.values) }; return head.map(h => (h === 'name' ? s.name : fmt(s[h]))); })];
   const widths = head.map((_, j) => Math.max(...cells.map(r => r[j].length)));
-  $('preview').textContent = `Řádků: ${ds.nRows}, sloupců: ${ds.columns.length}\n\n` +
+  const note = orientation === 'cols' ? ' (po převodu ze sloupců na řádky)' : '';
+  $('preview').textContent = `Řádků: ${ds.nRows}, sloupců: ${ds.columns.length}${note}\n\n` +
     cells.map(r => r.map((v, j) => (j === 0 ? v.padEnd(widths[j]) : v.padStart(widths[j]))).join('  ')).join('\n');
   $('preview-hint').hidden = false;
   renderPreviewGoals();
@@ -287,7 +323,7 @@ $('file').addEventListener('change', async ev => {
   applySuggestedColumns();
   updateVisibility();
   refreshMethods();
-});
+}
 
 for (const id of ['goal', 'value', 'group', 'col2', 'fa', 'fb']) {
   $(id).addEventListener('change', () => {

@@ -16,6 +16,7 @@ Verze 1.5.0 (`package.json`, `src/version.js`). Statistické jádro je pokryté 
 ## Funkce
 
 - Import CSV: automatická detekce oddělovače (`;`, tabulátor, `,`, `|`), desetinné čárky nebo tečky, uvozovek a BOM. Chybějící hodnoty (`NA`, `NaN`, prázdné pole) se počítají zvlášť.
+- Organizace dat: přepínač „Ve sloupci“ / „Po řádcích“ pod přehledem načteného souboru. Při volbě „Ve sloupci“ (každý sloupec je jeden subjekt, jeho měření pod sebou) se data automaticky převedou na řádky (`transposeRows` v `src/csv.js`) a přehled i seznam proveditelných cílů se aktualizují.
 - Popisná statistika: n, průměr, SD, minimum, kvartily, medián, maximum.
 - Rozbor struktury souboru: po načtení aplikace vypíše, které cíle analýzy lze se souborem provést (a se kterými sloupci) a které ne a proč. Po volbě cíle předvybere vhodné sloupce. Pokud zvolený cíl soubor neumožňuje, zobrazí barevně odlišenou nápovědu s potřebnou strukturou, ukázkou hlavičky a vzorovým souborem ke stažení.
 - Osm cílů analýzy: popis dat, jednovýběrový test (proti referenční hodnotě μ0), dvě nezávislé skupiny, párové srovnání, tři a více skupin, opakovaná měření (3 a více měření téhož subjektu), dvoufaktorové srovnání, souvislost dvou kategoriálních proměnných (kontingenční tabulka).

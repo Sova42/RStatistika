@@ -23,6 +23,14 @@
 <p class="hint">Vyberte soubor CSV. První řádek musí obsahovat názvy sloupců, každý další řádek je jedno měření nebo jedna osoba. Vzorové soubory z optometrie a fotometrie pro každou metodu najdete v „Přehledu metod“: název metody je odkaz ke stažení souboru, tlačítkem „Stáhnout všechny příklady (ZIP)“ získáte všechny najednou i s popisem nastavení.</p>
 <input type="file" id="file" accept=".csv,text/csv">
 <pre id="preview"></pre>
+<div id="orient-row" class="orient" hidden>
+<span class="orient-label" id="orient-label">Organizace dat</span>
+<div class="switch" role="radiogroup" aria-labelledby="orient-label">
+<button type="button" role="radio" data-orient="cols" aria-checked="false">Ve sloupci</button>
+<button type="button" role="radio" data-orient="rows" aria-checked="true">Po řádcích</button>
+</div>
+<p id="orient-hint" class="hint"></p>
+</div>
 <p id="preview-hint" class="hint" hidden>Zkontrolujte počet řádků a sloupců. Tabulka ukazuje jen číselné sloupce; sloupec <i>missing</i> udává, kolik hodnot chybí a při výpočtu se vynechá. Pokračujte krokem 2.</p>
 <div id="preview-goals" class="goals-box" hidden></div>
 </section>

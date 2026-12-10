@@ -29,6 +29,14 @@ label > .hint { display: block; }
 .plan-error { border-left-color: #b00020; color: #b00020; }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .actions button { margin-top: 0; }
+.orient { margin: .5rem 0 .75rem; }
+.orient-label { display: inline-block; margin-right: .5rem; font-weight: 600; }
+.switch { display: inline-flex; border: 1px solid #1f6feb; border-radius: .4rem; overflow: hidden; vertical-align: middle; }
+.switch button { margin: 0; border: 0; border-radius: 0; background: #fff; color: #1f6feb; cursor: pointer; font: inherit; }
+.switch button + button { border-left: 1px solid #1f6feb; }
+.switch button[aria-checked="true"] { background: #1f6feb; color: #fff; }
+.switch button:focus-visible { outline: 2px solid #0a3069; outline-offset: -3px; }
+.orient .hint { margin-top: .35rem; }
 .goals-box { margin: .75rem 0; padding: .5rem .75rem; background: #f6f8fa; border-left: 4px solid #1a7f37; }
 .goals-title { margin: .25rem 0; font-weight: 600; }
 .goals-list { margin: .25rem 0 .5rem; padding-left: 1.25rem; }

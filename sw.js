@@ -1,4 +1,4 @@
-const CACHE = 'rstatistika-v22';
+const CACHE = 'rstatistika-v23';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-maskable.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
