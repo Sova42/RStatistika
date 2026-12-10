@@ -82,6 +82,12 @@ test('Wizard: chybne zadani', () => {
   assert.throws(() => analyze(dsPaired, { goal: 'paired', valueCol: 'nic', col2: 'vsede' }), /neexistuje/);
 });
 
+test('Wizard: široký formát u více skupin odkáže na opakovaná měření', async () => {
+  const { readFileSync } = await import('node:fs');
+  const ds = toDataset(parseCSV(readFileSync(new URL('../examples/hodnoceni-osleni-svitidla.csv', import.meta.url), 'utf8')));
+  assert.throws(() => analyze(ds, { goal: 'multi', valueCol: 'svitidlo_1', groupCol: 'pozorovatel' }), /není značka skupiny[\s\S]*Opakovaná měření/);
+});
+
 test('Protokol: HTML je escapovane', () => {
   const csv = 'g;x\n' + [...A.map(v => '<b>;' + v), ...B.map(v => 'B;' + v)].join('\n');
   const r = analyze(toDataset(parseCSV(csv)), { goal: 'two', valueCol: 'x', groupCol: 'g' });

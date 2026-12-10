@@ -59,7 +59,16 @@ function loadGroups(ds, design) {
   const k = samples.length;
   if (design.goal === 'two' && k !== 2) throw new Error(`Pro dvě skupiny musí mít sloupec "${design.groupCol}" právě 2 úrovně (nalezeno ${k}).`);
   if (design.goal === 'multi' && k < 3) throw new Error(`Pro srovnání více skupin jsou potřeba alespoň 3 úrovně (nalezeno ${k}).`);
-  if (samples.some(s => s.values.length < 2)) throw new Error('Každá skupina musí mít alespoň 2 měření.');
+  const single = samples.filter(s => s.values.length < 2);
+  if (single.length && single.length === k) {
+    const v = column(ds, design.valueCol);
+    const wide = ds.columns.filter(c => c.type === 'numeric' && c.name !== design.groupCol).length >= 2;
+    throw new Error(`Sloupec „${design.groupCol}“ není značka skupiny: každá jeho hodnota se v souboru vyskytuje jen jednou (${k}×), takže každá „skupina“ má jediné měření. `
+      + (wide
+        ? `Soubor má skupiny pravděpodobně ve sloupcích (např. „${v.name}“ a další číselné sloupce). Měří-li se v každém řádku tentýž subjekt ve všech sloupcích, zvolte cíl „${GOALS.repeated}“ (u dvou sloupců „${GOALS.paired}“).`
+        : 'Zvolte sloupec, jehož hodnoty se opakují (např. název skupiny).'));
+  }
+  if (single.length) throw new Error(`Každá skupina musí mít alespoň 2 měření; jen 1 měření má: ${single.map(s => `„${s.name}“`).join(', ')}.`);
   return samples;
 }
 

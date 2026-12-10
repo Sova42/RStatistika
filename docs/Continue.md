@@ -25,7 +25,7 @@ Pracovní poznámky: poznatky o aplikaci, nalezené chyby, úkoly a postup jejic
 - **Cíle analýzy (8):** popis dat, jednovýběrový test, dvě nezávislé skupiny, párové srovnání, tři a více skupin, opakovaná měření, dvoufaktorová ANOVA, kategoriální data (kontingenční tabulka).
 - **Statistické jádro:** `src/stats/`, 16 modulů bez DOM, testované proti SciPy, statsmodels a příkladům z podkladů MM_1.x. Testy v `test/` (16 souborů).
 - **Záhlaví:** Balíček statistických metod pro vyhodnocení měření. Autor: Zdeněk Řehoř, Katedra optiky, PřF UP Olomouc. Určeno pro volné využití.
-- **Prostředí na tomto počítači:** Node.js není nainstalovaný; pro testy se používá přenosný Node 22 v dočasné složce (`node --test test/*.test.js`). Bezpečnostní software blokuje `fetch` souborů `.zip` z lokálního serveru, proto se offline ZIP stahuje běžným odkazem.
+- **Prostředí na tomto počítači:** Node.js není nainstalovaný; pro testy se používá přenosný Node 22 v `e:\_Claude\.ClaudeStorage\RStatistika\node-v22.24.0-win-x64\node.exe` (`node.exe --test test/*.test.js`); opakovaně používané soubory patří do `.ClaudeStorage`, ne do temp. Bezpečnostní software blokuje `fetch` souborů `.zip` z lokálního serveru, proto se offline ZIP stahuje běžným odkazem.
 - **Na iOS** může systém PWA cache vymazat (viz `PLAN.md`).
 
 ## Chyby a nesoulady
@@ -50,6 +50,7 @@ Pracovní poznámky: poznatky o aplikaci, nalezené chyby, úkoly a postup jejic
 
 ## Postup řešení (log)
 
+- **2026-12-10:** Srozumitelnější chyba u cílů „Dvě skupiny“ / „Tři a více skupin“, když zvolený sloupec skupin má každou hodnotu jen jednou (široký formát, např. `hodnoceni-osleni-svitidla.csv` se sloupcem `pozorovatel`): hláška vysvětlí, že nejde o značku skupiny, a odkáže na „Opakovaná měření“ / „Párové srovnání“. Jinak hláška vyjmenuje skupiny s jediným měřením. `sw.js` v25, testy 160/160.
 - **2026-12-10:** Přepínač organizace dat: pořadí „Po řádcích“, „Ve sloupci“ (výchozí po řádcích). Při volbě „Ve sloupci“ přehled ukazuje jen řádek s počty, hlavičku a prvních 5 číselných sloupců, zbytek jen počtem. `sw.js` v24.
 
 - **2026-12-10:** Pod přehledem načteného souboru přepínač „Organizace dat“ (Ve sloupci / Po řádcích, výchozí po řádcích). Volba „Ve sloupci“ převede data (`transposeRows` v `csv.js`: názvy sloupců se stanou značkou subjektu, textový první sloupec novou hlavičkou, jinak `mereni_1…`) a znovu sestaví přehled, cíle i krok 2; protokol uvádí převod u názvu souboru. Ověřeno v headless Edge. `sw.js` v23, testy 159/159.
