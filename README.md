@@ -11,7 +11,7 @@ Metodika vychází z výukových materiálů (předmět Metody měření, UP Olo
 
 ## Stav
 
-Verze 1.6.2 (`package.json`, `src/version.js`). Statistické jádro je pokryté automatickými testy, které porovnávají výsledky se SciPy a statsmodels a s příklady z podkladů. Online i offline verze jsou ručně ověřené na Windows, macOS, Linuxu a Androidu; iOS zatím ověřen nebyl. PWA má ikony (PNG a SVG) a je nasazená na GitHub Pages.
+Verze 1.6.3 (`package.json`, `src/version.js`). Statistické jádro je pokryté automatickými testy, které porovnávají výsledky se SciPy a statsmodels a s příklady z podkladů. Online i offline verze jsou ručně ověřené na Windows, macOS, Linuxu a Androidu; iOS zatím ověřen nebyl. PWA má ikony (PNG a SVG) a je nasazená na GitHub Pages.
 
 ## Funkce
 

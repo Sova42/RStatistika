@@ -78,6 +78,29 @@ test('číselný faktor se nepočítá jako měření pro párové srovnání; u
   assert.deepEqual(feasibleGoals(fromFile('nitroocni-tlak-tonometry.csv')).find(g => g.goal === 'multi').design, { groupCol: 'tonometr', valueCol: 'IOP_mmHg' });
 });
 
+test('#9: hodnocení od mnoha pozorovatelů v širokém formátu není značka skupiny, vyvážený číselný faktor ano', () => {
+  // 30 pozorovatelů × 3 svítidla, hodnocení 1–5: každá hodnota se opakuje, úrovně ale nejsou vyvážené.
+  let seed = 42;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return 1 + Math.floor((seed / 2147483648) * 5); };
+  const rows = ['pozorovatel;s1;s2;s3'];
+  for (let i = 0; i < 30; i++) rows.push(`P${i};${rnd()};${rnd()};${rnd()}`);
+  const ds = fromText(rows.join('\n'));
+  assert.deepEqual(groupColumns(ds), []);
+  assert.deepEqual(okGoals(ds), ['describe', 'one', 'paired', 'repeated']);
+  // Dlouhý formát jen s číselnými sloupci: vyvážený faktor (svítidlo 1–3, každé 4×) zůstane faktorem.
+  const long = fromText('svitidlo;hodnoceni\n' + [1, 2, 3].flatMap(s => [1, 2, 3, 4].map(k => `${s};${(s * k) % 5 + 1}`)).join('\n'));
+  assert.ok(groupColumns(long).some(g => g.name === 'svitidlo'));
+});
+
+test('#10: plán pokusu (každá kombinace stejně často) není kontingenční tabulka', () => {
+  const ds = fromFile('nitroocni-tlak-tonometry.csv');
+  const c = feasibleGoals(ds).find(g => g.goal === 'cat');
+  assert.equal(c.ok, false);
+  assert.match(c.text, /plán pokusu/);
+  assert.ok(goalFits(ds, 'twoway'));
+  assert.ok(goalFits(fromFile('suche-oko-cocky-bryle.csv'), 'cat'));
+});
+
 test('neúplné kombinace faktorů: dvoufaktorové srovnání nelze', () => {
   const ds = fromText('a;b;y\nx;p;1\nx;p;2\nx;q;3\ny;p;4\ny;p;5\nz;q;6\nz;q;7');
   assert.equal(goalFits(ds, 'twoway'), false);

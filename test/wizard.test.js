@@ -110,6 +110,12 @@ test('Wizard: tíž pacienti ve všech skupinách vyvolají upozornění na záv
   assert.ok(!analyze(z, { goal: 'multi', groupCol: 'korekce', valueCol: 'visus_logMAR' }).warnings.some(w => /naznačuje/.test(w)));
 });
 
+test('Wizard: kontingenční tabulka odmítne plán pokusu', async () => {
+  const { readFileSync } = await import('node:fs');
+  const ds = toDataset(parseCSV(readFileSync(new URL('../examples/nitroocni-tlak-tonometry.csv', import.meta.url), 'utf8')));
+  assert.throws(() => analyze(ds, { goal: 'cat', factorA: 'pacient', factorB: 'tonometr' }), /plán pokusu[\s\S]*Dvoufaktorové srovnání/);
+});
+
 test('Protokol: HTML je escapovane', () => {
   const csv = 'g;x\n' + [...A.map(v => '<b>;' + v), ...B.map(v => 'B;' + v)].join('\n');
   const r = analyze(toDataset(parseCSV(csv)), { goal: 'two', valueCol: 'x', groupCol: 'g' });

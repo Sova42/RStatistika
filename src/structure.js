@@ -55,7 +55,7 @@ export const REQUIREMENTS = {
   },
   cat: {
     text: 'Dva sloupce se značkami kategorií (např. typ korekce a ano/ne), každý alespoň 2 různé hodnoty. Každý řádek je jeden subjekt; aplikace sama spočítá četnosti.',
-    sample: ['osoba;korekce;suche_oko', 'O01;bryle;ne', 'O02;kontaktni_cocky;ano', 'O03;bryle;ano', 'O04;kontaktni_cocky;ne'],
+    sample: ['osoba;korekce;suche_oko', 'O01;bryle;ne', 'O02;kontaktni_cocky;ano', 'O03;bryle;ano', 'O04;kontaktni_cocky;ne', 'O05;kontaktni_cocky;ano'],
     example: 'fisher',
   },
 };
@@ -70,21 +70,38 @@ const keyOf = v => String(v ?? '').trim();
 // Sloupce, které mohou sloužit jako značka skupiny nebo faktoru: 2 až 20 úrovní a alespoň jedna se opakuje.
 // Číselný sloupec se počítá jen tehdy, pokud má nejvýše polovinu tolika úrovní, kolik má hodnot, a každá jeho
 // úroveň se opakuje (např. 300, 500, 750 lx). Měřené hodnoty, třeba hodnocení 1–9, mívají i hodnoty jen jednou.
+// Nemá-li soubor žádný jiný číselný sloupec s měřeními (široký formát, např. hodnocení 1–9 od 30 pozorovatelů),
+// je číselný sloupec faktorem jen při vyvážených úrovních: plán pokusu bývá vyvážený, hodnocení prakticky nikdy.
 export function groupColumns(ds) {
   const out = [];
+  const plainNumeric = [];
   for (const c of ds.columns) {
     const vals = c.values.map(keyOf).filter(v => v !== '' && v !== 'NaN');
     const levels = [...new Set(vals)];
-    if (levels.length < 2 || levels.length > MAX_LEVELS || levels.length >= vals.length) continue;
-    if (c.type === 'numeric') {
-      if (levels.length > vals.length / 2) continue;
-      const count = new Map();
-      for (const v of vals) count.set(v, (count.get(v) || 0) + 1);
-      if ([...count.values()].some(n => n < 2)) continue;
-    }
-    out.push({ name: c.name, levels, numeric: c.type === 'numeric' });
+    const count = new Map();
+    for (const v of vals) count.set(v, (count.get(v) || 0) + 1);
+    const ok = levels.length >= 2 && levels.length <= MAX_LEVELS && levels.length < vals.length
+      && (c.type !== 'numeric' || (levels.length <= vals.length / 2 && [...count.values()].every(n => n >= 2)));
+    if (!ok) { if (c.type === 'numeric') plainNumeric.push(c.name); continue; }
+    const balanced = new Set(count.values()).size === 1;
+    out.push({ name: c.name, levels, numeric: c.type === 'numeric', balanced });
   }
-  return out;
+  const result = plainNumeric.length ? out : out.filter(g => !g.numeric || g.balanced);
+  return result.map(({ balanced, ...g }) => g);
+}
+
+// Všechny kombinace úrovní dvou sloupců se vyskytují stejně často (např. každý pacient × každý tonometr jednou):
+// jde o plán pokusu, ne o pozorované kategorie, a kontingenční tabulka by nic neřekla.
+export function balancedCrossed(valuesA, valuesB) {
+  const count = new Map(), la = new Set(), lb = new Set();
+  valuesA.forEach((v, i) => {
+    const x = keyOf(v), y = keyOf(valuesB[i]);
+    if (x === '' || y === '' || x === 'NaN' || y === 'NaN') return;
+    la.add(x); lb.add(y);
+    const k = `${x}\u0000${y}`;
+    count.set(k, (count.get(k) || 0) + 1);
+  });
+  return count.size === la.size * lb.size && count.size > 0 && new Set(count.values()).size === 1;
 }
 
 function crossed(ds, a, b) {
@@ -159,9 +176,18 @@ export function feasibleGoals(ds) {
     : { ok: false, text: groups.length < 2 ? 'chybí dva sloupce se značkami faktorů' : 'sloupce se značkami nepokrývají všechny kombinace úrovní' };
 
   const cats = [...groups.filter(g => !g.numeric), ...groups.filter(g => g.numeric)];
-  res.cat = cats.length >= 2
-    ? { ok: true, text: `četnosti kombinací „${cats[0].name}“ (${catWord(cats[0].levels.length)}) × „${cats[1].name}“ (${catWord(cats[1].levels.length)})`, design: { factorA: cats[0].name, factorB: cats[1].name } }
-    : { ok: false, text: 'chybí dva sloupce se značkami kategorií (každý alespoň 2 různé hodnoty, které se opakují)' };
+  const colOf = g => ds.columns.find(c => c.name === g.name).values;
+  let catPair = null;
+  for (let i = 0; i < cats.length && !catPair; i++) {
+    for (let j = i + 1; j < cats.length && !catPair; j++) {
+      if (!balancedCrossed(colOf(cats[i]), colOf(cats[j]))) catPair = [cats[i], cats[j]];
+    }
+  }
+  res.cat = catPair
+    ? { ok: true, text: `četnosti kombinací „${catPair[0].name}“ (${catWord(catPair[0].levels.length)}) × „${catPair[1].name}“ (${catWord(catPair[1].levels.length)})`, design: { factorA: catPair[0].name, factorB: catPair[1].name } }
+    : { ok: false, text: cats.length >= 2
+      ? 'sloupce se značkami tvoří plán pokusu (každá kombinace se vyskytuje stejně často), ne pozorované kategorie'
+      : 'chybí dva sloupce se značkami kategorií (každý alespoň 2 různé hodnoty, které se opakují)' };
 
   return Object.keys(GOAL_NAMES).map(goal => ({ goal, name: GOAL_NAMES[goal], ...res[goal] }));
 }

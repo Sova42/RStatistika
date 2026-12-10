@@ -12,6 +12,7 @@ import { assessMethods, methodIds } from './methods.js';
 import { bootstrapMean, bootstrapDiff } from './stats/resampling.js';
 import { bayesOneSample, bayesTwoSample } from './stats/bayes.js';
 import { contingency, chi2Independence, fisherExact } from './stats/categorical.js';
+import { balancedCrossed } from './structure.js';
 
 export const GOALS = {
   describe: 'Popis dat',
@@ -152,6 +153,9 @@ function loadCat(ds, design) {
     if (c.type === 'numeric' && levels > vals.length / 2) throw new Error(`Sloupec „${c.name}“ obsahuje měřené hodnoty, ne kategorie. Pro kontingenční tabulku zvolte sloupce se značkami (např. typ korekce, ano/ne).`);
   }
   const t = contingency(a.values, b.values);
+  if (t.rows.length >= 2 && t.cols.length >= 2 && balancedCrossed(a.values, b.values)) {
+    throw new Error(`Každá kombinace „${a.name}“ × „${b.name}“ se v datech vyskytuje stejně často (${t.table[0][0]}×): jde o plán pokusu (faktory), ne o pozorované kategorie, a souvislost nelze posoudit. Měřené hodnoty v takovém plánu vyhodnotíte cílem „${GOALS.twoway}“.`);
+  }
   if (t.rows.length < 2 || t.cols.length < 2) throw new Error('Každá proměnná musí mít alespoň 2 různé hodnoty (kategorie).');
   if (t.rows.length > 20 || t.cols.length > 20) throw new Error('Proměnná má více než 20 kategorií: zvolte sloupec se značkami skupin, ne s měřenými hodnotami.');
   const chi = chi2Independence(t.table);
