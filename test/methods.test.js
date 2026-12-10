@@ -105,8 +105,8 @@ test('suggestMethods: parove srovnani (priklad oka, n = 10 / n = 6)', () => {
 
 test('suggestMethods: popis dat a chyby vstupu', () => {
   assert.deepEqual(suggestMethods(dsOf(N3), { goal: 'describe' }), { auto: null, options: [] });
-  assert.throws(() => suggestMethods(dsOf(N3), two), /právě 2 úrovně/);
-  assert.throws(() => suggestMethods(dsOf(T2), multi), /alespoň 3 úrovně/);
+  assert.throws(() => suggestMethods(dsOf(N3), two), /právě 2 různé hodnoty/);
+  assert.throws(() => suggestMethods(dsOf(T2), multi), /alespoň 3 různé hodnoty/);
 });
 
 test('analyze bez volby metody: stejne doporuceni, methodChoice.byUser = false', () => {

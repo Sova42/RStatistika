@@ -60,7 +60,7 @@ n, počet chybějících hodnot, průměr, výběrová SD (jmenovatel n − 1), 
 
 - **Párový t-test** (`tests.js`).
 - **Permutační test se změnou znamének** (`exact.js`): statistikou je součet rozdílů. Pro n ≤ 16 se projde všech 2ⁿ kombinací, jinak Monte Carlo. Vrací oboustrannou i jednostrannou p-hodnotu. Při méně než 6 nenulových párech nelze oboustranně dosáhnout p < 0,05.
-- **Wilcoxonův znaménkový test** (`variants.js`): stejný výpočet jako jednovýběrový Wilcoxonův test, aplikovaný na rozdíly párů.
+- **Wilcoxonův párový test znaménkových pořadí (signed-rank)** (`variants.js`): stejný výpočet jako jednovýběrový Wilcoxonův test, aplikovaný na rozdíly párů.
 
 ## Tři a více skupin
 

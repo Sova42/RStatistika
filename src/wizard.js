@@ -28,6 +28,7 @@ const SMALL_N = 10;
 const fp = p => (p < 0.0001 ? '< 0,0001' : p.toLocaleString('cs-CZ', { maximumFractionDigits: 4 }));
 
 function column(ds, name) {
+  if (name === undefined || name === null || name === '') throw new Error('Není vybrán sloupec: soubor pro tento cíl nemá vhodný sloupec.');
   const c = ds.columns.find(x => x.name === name);
   if (!c) throw new Error(`Sloupec "${name}" neexistuje.`);
   return c;
@@ -55,21 +56,41 @@ function loadPairs(ds, design) {
 }
 
 function loadGroups(ds, design) {
+  if (design.groupCol === design.valueCol) throw new Error('Sloupec s hodnotami a sloupec se značkou skupiny musí být dva různé sloupce.');
   const samples = splitByGroup(ds, design.valueCol, design.groupCol);
   const k = samples.length;
-  if (design.goal === 'two' && k !== 2) throw new Error(`Pro dvě skupiny musí mít sloupec "${design.groupCol}" právě 2 úrovně (nalezeno ${k}).`);
-  if (design.goal === 'multi' && k < 3) throw new Error(`Pro srovnání více skupin jsou potřeba alespoň 3 úrovně (nalezeno ${k}).`);
   const single = samples.filter(s => s.values.length < 2);
-  if (single.length && single.length === k) {
-    const v = column(ds, design.valueCol);
+  if (k >= 2 && single.length === k) {
     const wide = ds.columns.filter(c => c.type === 'numeric' && c.name !== design.groupCol).length >= 2;
     throw new Error(`Sloupec „${design.groupCol}“ není značka skupiny: každá jeho hodnota se v souboru vyskytuje jen jednou (${k}×), takže každá „skupina“ má jediné měření. `
       + (wide
-        ? `Soubor má skupiny pravděpodobně ve sloupcích (např. „${v.name}“ a další číselné sloupce). Měří-li se v každém řádku tentýž subjekt ve všech sloupcích, zvolte cíl „${GOALS.repeated}“ (u dvou sloupců „${GOALS.paired}“).`
+        ? `Soubor má skupiny pravděpodobně ve sloupcích (např. „${design.valueCol}“ a další číselné sloupce). Měří-li se v každém řádku tentýž subjekt ve všech sloupcích, zvolte cíl „${GOALS.repeated}“ (u dvou sloupců „${GOALS.paired}“).`
         : 'Zvolte sloupec, jehož hodnoty se opakují (např. název skupiny).'));
   }
+  if (design.goal === 'two' && k !== 2) throw new Error(`Pro dvě skupiny musí mít sloupec „${design.groupCol}“ právě 2 různé hodnoty (nalezeno ${k}).${k > 2 ? ` Pro ${k} ${k < 5 ? 'skupiny' : 'skupin'} zvolte cíl „${GOALS.multi}“.` : ''}`);
+  if (design.goal === 'multi' && k < 3) throw new Error(`Pro srovnání více skupin musí mít sloupec „${design.groupCol}“ alespoň 3 různé hodnoty (nalezeno ${k}).${k === 2 ? ` Pro 2 skupiny zvolte cíl „${GOALS.two}“.` : ''}`);
   if (single.length) throw new Error(`Každá skupina musí mít alespoň 2 měření; jen 1 měření má: ${single.map(s => `„${s.name}“`).join(', ')}.`);
   return samples;
+}
+
+// Sloupec, jehož hodnota (např. pacient) se opakuje napříč skupinami, nejvýš jednou v každé: tíž subjekti
+// byli změřeni ve více skupinách, takže skupiny nejsou nezávislé.
+function sharedSubjects(ds, design) {
+  const g = column(ds, design.groupCol), v = column(ds, design.valueCol);
+  for (const c of ds.columns) {
+    if (c.name === design.groupCol || c.name === design.valueCol) continue;
+    const seen = new Map();
+    let ok = true;
+    c.values.forEach((x, i) => {
+      const key = String(x ?? '').trim(), grp = String(g.values[i] ?? '').trim();
+      if (!ok || key === '' || key === 'NaN' || grp === '' || !Number.isFinite(v.values[i])) return;
+      if (!seen.has(key)) seen.set(key, new Set());
+      if (seen.get(key).has(grp)) ok = false;
+      seen.get(key).add(grp);
+    });
+    if (ok && seen.size >= 3 && [...seen.values()].every(set => set.size >= 2)) return c.name;
+  }
+  return null;
 }
 
 function loadOne(ds, design) {
@@ -124,6 +145,12 @@ function loadTwoWay(ds, design) {
 function loadCat(ds, design) {
   const a = column(ds, design.factorA), b = column(ds, design.factorB);
   if (design.factorA === design.factorB) throw new Error('Řádková a sloupcová proměnná musí být dva různé sloupce.');
+  for (const c of [a, b]) {
+    const vals = c.values.map(x => String(x ?? '').trim()).filter(x => x !== '' && x !== 'NaN');
+    const levels = new Set(vals).size;
+    if (vals.length && levels === vals.length) throw new Error(`Sloupec „${c.name}“ má každou hodnotu jen jednou (např. označení osoby): nejsou to kategorie. Zvolte sloupec, jehož hodnoty se opakují.`);
+    if (c.type === 'numeric' && levels > vals.length / 2) throw new Error(`Sloupec „${c.name}“ obsahuje měřené hodnoty, ne kategorie. Pro kontingenční tabulku zvolte sloupce se značkami (např. typ korekce, ano/ne).`);
+  }
   const t = contingency(a.values, b.values);
   if (t.rows.length < 2 || t.cols.length < 2) throw new Error('Každá proměnná musí mít alespoň 2 různé hodnoty (kategorie).');
   if (t.rows.length > 20 || t.cols.length > 20) throw new Error('Proměnná má více než 20 kategorií: zvolte sloupec se značkami skupin, ne s měřenými hodnotami.');
@@ -165,7 +192,7 @@ function shapiroRows(samples) {
 
 const normalFrom = (rows, alpha) => rows.every(r => r.p !== undefined && r.p >= alpha);
 
-function checkNormality(samples, small, alpha, report, label = 'Test normality') {
+function checkNormality(samples, small, alpha, report, label = 'Test normality', failText = 'Shapiro-Wilk: normalita zamítnuta nebo ji nelze ověřit, zvolena neparametrická alternativa.') {
   if (small) {
     report.checks.push({ name: label, status: 'skipped', text: 'Vynecháno: při n < 10 má Shapiro-Wilkův test velmi nízkou sílu a vysoké p-hodnoty by neprokazovaly normalitu, jen nedostatek dat (MM_1.9).' });
     return null;
@@ -174,7 +201,7 @@ function checkNormality(samples, small, alpha, report, label = 'Test normality')
   const ok = normalFrom(rows, alpha);
   report.checks.push({
     name: label, status: ok ? 'pass' : 'fail', rows,
-    text: ok ? 'Shapiro-Wilk: normalita nebyla zamítnuta.' : 'Shapiro-Wilk: normalita zamítnuta nebo ji nelze ověřit, zvolena neparametrická alternativa.',
+    text: ok ? 'Shapiro-Wilk: normalita nebyla zamítnuta.' : failText,
   });
   return ok;
 }
@@ -345,7 +372,7 @@ export function analyze(ds, design) {
     const method = pickMethod(design, 'paired', assess);
     diffBased(report, method, diffs, small, {
       permId: 'permpaired', perm: 'Párový permutační test (náhodné změny znaménka rozdílů)',
-      wilId: 'wilcoxon', wil: 'Wilcoxonův znaménkový test',
+      wilId: 'wilcoxon', wil: 'Wilcoxonův párový test znaménkových pořadí',
       tName: 'Párový t-test', t: () => pairedT(xs, ys),
       bootId: 'bootpaired', bootName: 'Bootstrap průměru rozdílů', boot: () => bootstrapMean(diffs, 0, { alpha }), ciLabel: 'průměr rozdílů',
       bayesId: 'bayespaired', bayesName: 'Bayesův párový t-test',
@@ -393,7 +420,9 @@ export function analyze(ds, design) {
     report.groups = groupsTable(cellSamples);
     const full = m.replicated ? twoWayAnova(m.y, m.a, m.b) : null;
     const resid = (full || twoWayAnova(m.y, m.a, m.b, { interaction: false })).residuals;
-    const normal = checkNormality(residualSample(resid), small, alpha, report, 'Test normality (rezidua)');
+    const normal = checkNormality(residualSample(resid), small, alpha, report, 'Test normality (rezidua)',
+      'Shapiro-Wilk: normalita reziduí zamítnuta. Dvoufaktorová ANOVA ji předpokládá a neparametrická alternativa zde není k dispozici: výsledek interpretujte opatrně.');
+    if (normal === false) report.warnings.push('Normalita reziduí byla zamítnuta: p-hodnoty dvoufaktorové ANOVA mohou být nepřesné. Posuďte grafy a zvažte transformaci dat (např. logaritmus).');
     if (m.replicated && cellSamples.every(s => s.values.length >= 2)) report.checks.push(leveneCheck(levene(cellSamples.map(s => s.values)), small, alpha));
     const assess = assessMethods('twoway', { small, normal, alpha, replicated: m.replicated });
     const method = pickMethod(design, 'twoway', assess);
@@ -470,6 +499,8 @@ export function analyze(ds, design) {
   checkOutliers(samples, report);
   const normal = checkNormality(samples, small, alpha, report);
   report.notes.push('Nezávislost měření plyne z designu studie, ne z testu: obě oči téhož pacienta nebo opakovaná měření jednoho oka nejsou nezávislá (MM_1.10).');
+  const shared = sharedSubjects(ds, design);
+  if (shared) report.warnings.push(`Sloupec „${shared}“ naznačuje, že tíž subjekti byli změřeni ve více skupinách: skupiny pak nejsou nezávislé a tento test není vhodný. Zvolte ${design.goal === 'two' ? `„${GOALS.paired}“ (data v řádcích po subjektech)` : `„${GOALS.repeated}“ (data v řádcích po subjektech) nebo „${GOALS.twoway}“ s faktorem „${shared}“`}.`);
 
   if (design.goal === 'two') {
     const lev2 = levene(samples.map(s => s.values));

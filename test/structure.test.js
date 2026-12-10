@@ -48,7 +48,7 @@ test('dvě skupiny: dvouvýběrový test ano, tři skupiny ne', () => {
 test('párová data: identifikátor osoby není skupina', () => {
   const ds = fromFile('rozlisovaci-schopnost-oka.csv');
   assert.deepEqual(okGoals(ds), ['describe', 'one', 'paired']);
-  assert.match(feasibleGoals(ds).find(g => g.goal === 'repeated').text, /alespoň 3 číselné sloupce, soubor jich má 2/);
+  assert.match(feasibleGoals(ds).find(g => g.goal === 'repeated').text, /alespoň 3 číselné sloupce s měřeními, soubor jich má 2/);
 });
 
 test('široký formát se 3 měřeními: opakovaná měření', () => {
@@ -63,6 +63,19 @@ test('dvoufaktorový soubor: číselný sloupec s málo úrovněmi slouží jako
   assert.ok(goalFits(ds, 'twoway'));
   assert.ok(goalFits(ds, 'two') && goalFits(ds, 'multi'));
   assert.match(feasibleGoals(ds).find(x => x.goal === 'twoway').text, /3 úrovně.*2 úrovně/);
+});
+
+test('hodnocení na stupnici v širokém formátu není značka skupiny', () => {
+  const ds = fromFile('hodnoceni-osleni-svitidla.csv');
+  assert.deepEqual(groupColumns(ds), []);
+  assert.deepEqual(okGoals(ds), ['describe', 'one', 'paired', 'repeated']);
+});
+
+test('číselný faktor se nepočítá jako měření pro párové srovnání; u více skupin se navrhne faktor s méně úrovněmi', () => {
+  const r = feasibleGoals(fromFile('rychlost-cteni-osvetlenost-vek.csv')).find(g => g.goal === 'paired');
+  assert.equal(r.ok, false);
+  assert.match(r.text, /„osvetlenost_lx“ je značka skupiny/);
+  assert.deepEqual(feasibleGoals(fromFile('nitroocni-tlak-tonometry.csv')).find(g => g.goal === 'multi').design, { groupCol: 'tonometr', valueCol: 'IOP_mmHg' });
 });
 
 test('neúplné kombinace faktorů: dvoufaktorové srovnání nelze', () => {

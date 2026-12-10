@@ -110,7 +110,7 @@ test('wizard: tabulka 3 × 3 -> χ², Fisher s výhradou a při volbě chyba', (
   assert.equal(r.result.statistic.df, 4);
   assert.throws(() => analyze(ds, { ...design, method: 'fisher' }), /2 × 2/);
   assert.throws(() => analyze(ds, { ...design, factorB: 'teplota_chromaticnosti' }), /různé sloupce/);
-  assert.throws(() => analyze(ds, { ...design, factorB: 'respondent' }), /20 kategorií|alespoň 2/);
+  assert.throws(() => analyze(ds, { ...design, factorB: 'respondent' }), /20 kategorií|alespoň 2|jen jednou/);
 });
 
 test('wizard: Bayesovy t-testy a bootstrap v protokolu', () => {

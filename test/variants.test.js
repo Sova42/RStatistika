@@ -124,12 +124,12 @@ test('analyze: Brown-Forsytheova ANOVA -> Games-Howell post-hoc', () => {
 
 test('analyze: Wilcoxonuv test (asymptoticky i presny) ve wizardu', () => {
   const a = analyze(pairedDs(RANO, VECER), { ...paired, method: 'wilcoxon' });
-  assert.equal(a.result.method, 'Wilcoxonův znaménkový test (asymptotický)');
+  assert.equal(a.result.method, 'Wilcoxonův párový test znaménkových pořadí (asymptotický)');
   close(a.result.p, 0.009252445603533556, 1e-5);
   assert.equal(a.methodChoice.byUser, true);
   assert.equal(a.methodChoice.recommended, 'Párový t-test');
   const e = analyze(pairedDs(SA, SB), { ...paired, method: 'wilcoxon' });
-  assert.equal(e.result.method, 'Wilcoxonův znaménkový test (přesný)');
+  assert.equal(e.result.method, 'Wilcoxonův párový test znaménkových pořadí (přesný)');
   assert.equal(e.result.exact, true);
   assert.equal(e.result.permutations, 128);
   close(e.result.p, 0.15625, 1e-12);

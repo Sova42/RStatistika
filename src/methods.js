@@ -17,7 +17,7 @@ export const METHODS = {
   paired: [
     { id: 'permpaired', label: 'Párový permutační test (náhodné změny znaménka rozdílů)', desc: 'bez předpokladu normality, přesná p-hodnota; vhodný hlavně pro malý počet párů' },
     { id: 'pairedt', label: 'Párový t-test', desc: 'testuje průměr rozdílů; předpokládá přibližnou normalitu rozdílů' },
-    { id: 'wilcoxon', label: 'Wilcoxonův znaménkový test', desc: 'neparametrický test založený na pořadí absolutních rozdílů; předpokládá souměrné rozdělení rozdílů' },
+    { id: 'wilcoxon', label: 'Wilcoxonův párový test znaménkových pořadí', desc: 'neparametrický test založený na pořadí absolutních rozdílů; předpokládá souměrné rozdělení rozdílů' },
     { id: 'bootpaired', label: 'Bootstrap průměru rozdílů (páry)', desc: 'percentilový interval spolehlivosti průměru rozdílů a p-hodnota z 10 000 převzorkování; bez předpokladu normality, potřebuje alespoň 8 párů' },
     { id: 'bayespaired', label: 'Bayesův párový t-test (Bayesův faktor)', desc: 'Bayesův faktor BF10 (JZS, r = 0,707) pro průměr rozdílů; předpokládá přibližnou normalitu rozdílů' },
   ],

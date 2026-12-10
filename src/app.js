@@ -190,7 +190,10 @@ function refreshMethods() {
   let s;
   try { s = suggestMethods(ds, designFromForm()); } catch (e) {
     box.hidden = true; others.hidden = true;
-    setPlan(`${e.message} Zkontrolujte výběr sloupců výše.`, true);
+    const g = feasibleGoals(ds).find(x => x.goal === $('goal').value);
+    setPlan(g && !g.ok
+      ? `Tento cíl nelze s načteným souborem provést: ${g.text}. Potřebnou strukturu souboru a vzorový soubor najdete výše. (${e.message})`
+      : `${e.message} Zkontrolujte výběr sloupců výše.`, true);
     return;
   }
   suggestion = s;

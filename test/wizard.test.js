@@ -78,7 +78,7 @@ test('Wizard: tri skupiny, n = 5 -> permutacni F', () => {
 });
 
 test('Wizard: chybne zadani', () => {
-  assert.throws(() => analyze(dsPaired, { goal: 'two', valueCol: 'vleze', groupCol: 'pacient' }), /právě 2 úrovně/);
+  assert.throws(() => analyze(dsPaired, { goal: 'two', valueCol: 'vleze', groupCol: 'pacient' }), /není značka skupiny/);
   assert.throws(() => analyze(dsPaired, { goal: 'paired', valueCol: 'nic', col2: 'vsede' }), /neexistuje/);
 });
 
@@ -86,6 +86,28 @@ test('Wizard: široký formát u více skupin odkáže na opakovaná měření',
   const { readFileSync } = await import('node:fs');
   const ds = toDataset(parseCSV(readFileSync(new URL('../examples/hodnoceni-osleni-svitidla.csv', import.meta.url), 'utf8')));
   assert.throws(() => analyze(ds, { goal: 'multi', valueCol: 'svitidlo_1', groupCol: 'pozorovatel' }), /není značka skupiny[\s\S]*Opakovaná měření/);
+});
+
+test('Wizard: srozumitelné chyby u skupin, kategorií a chybějícího sloupce', async () => {
+  const { readFileSync } = await import('node:fs');
+  const L = f => toDataset(parseCSV(readFileSync(new URL(`../examples/${f}`, import.meta.url), 'utf8')));
+  const tri = L('jas-monitoru-tri-modely.csv'), dve = L('pupila-vekove-skupiny.csv');
+  assert.throws(() => analyze(tri, { goal: 'two', groupCol: 'model', valueCol: 'jas_cd_m2' }), /nalezeno 3\)\. Pro 3 skupiny zvolte cíl „Porovnání tří/);
+  assert.throws(() => analyze(dve, { goal: 'multi', groupCol: 'skupina', valueCol: 'pupila_mm' }), /Pro 2 skupiny zvolte cíl „Porovnání dvou/);
+  assert.throws(() => analyze(dve, { goal: 'two', groupCol: 'pupila_mm', valueCol: 'pupila_mm' }), /dva různé sloupce/);
+  assert.throws(() => analyze(dve, { goal: 'paired', valueCol: 'pupila_mm', col2: '' }), /Není vybrán sloupec/);
+  const a = L('amplituda-akomodace-den.csv');
+  assert.throws(() => analyze(a, { goal: 'cat', factorA: 'osoba', factorB: 'rano_D' }), /„osoba“ má každou hodnotu jen jednou/);
+  assert.throws(() => analyze(dve, { goal: 'cat', factorA: 'skupina', factorB: 'pupila_mm' }), /„pupila_mm“ obsahuje měřené hodnoty/);
+});
+
+test('Wizard: tíž pacienti ve všech skupinách vyvolají upozornění na závislost', async () => {
+  const { readFileSync } = await import('node:fs');
+  const ds = toDataset(parseCSV(readFileSync(new URL('../examples/nitroocni-tlak-tonometry.csv', import.meta.url), 'utf8')));
+  const r = analyze(ds, { goal: 'multi', groupCol: 'tonometr', valueCol: 'IOP_mmHg' });
+  assert.ok(r.warnings.some(w => /„pacient“ naznačuje/.test(w)));
+  const z = toDataset(parseCSV(readFileSync(new URL('../examples/zrakova-ostrost-typ-korekce.csv', import.meta.url), 'utf8')));
+  assert.ok(!analyze(z, { goal: 'multi', groupCol: 'korekce', valueCol: 'visus_logMAR' }).warnings.some(w => /naznačuje/.test(w)));
 });
 
 test('Protokol: HTML je escapovane', () => {

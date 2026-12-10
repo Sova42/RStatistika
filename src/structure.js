@@ -68,14 +68,20 @@ export const requirementExample = goal => {
 const keyOf = v => String(v ?? '').trim();
 
 // Sloupce, které mohou sloužit jako značka skupiny nebo faktoru: 2 až 20 úrovní a alespoň jedna se opakuje.
-// Číselný sloupec se počítá jen tehdy, pokud má nejvýše polovinu tolika úrovní, kolik má hodnot (např. 300, 500, 750 lx).
+// Číselný sloupec se počítá jen tehdy, pokud má nejvýše polovinu tolika úrovní, kolik má hodnot, a každá jeho
+// úroveň se opakuje (např. 300, 500, 750 lx). Měřené hodnoty, třeba hodnocení 1–9, mívají i hodnoty jen jednou.
 export function groupColumns(ds) {
   const out = [];
   for (const c of ds.columns) {
     const vals = c.values.map(keyOf).filter(v => v !== '' && v !== 'NaN');
     const levels = [...new Set(vals)];
     if (levels.length < 2 || levels.length > MAX_LEVELS || levels.length >= vals.length) continue;
-    if (c.type === 'numeric' && levels.length > vals.length / 2) continue;
+    if (c.type === 'numeric') {
+      if (levels.length > vals.length / 2) continue;
+      const count = new Map();
+      for (const v of vals) count.set(v, (count.get(v) || 0) + 1);
+      if ([...count.values()].some(n => n < 2)) continue;
+    }
     out.push({ name: c.name, levels, numeric: c.type === 'numeric' });
   }
   return out;
@@ -124,20 +130,21 @@ export function feasibleGoals(ds) {
     ? { ok: true, text: `hodnoty ${list(valuesFor(two[0]).slice(0, 2))} rozdělené podle sloupce „${two[0].name}“ (${two[0].levels.join(' × ')})`, design: { groupCol: two[0].name, valueCol: valuesFor(two[0])[0] } }
     : { ok: false, text: 'chybí sloupec se značkou skupiny, který má právě 2 různé hodnoty' };
 
-  const pm = meas.length >= 2 ? meas : numeric;
-  res.paired = numeric.length >= 2
-    ? { ok: true, text: `dva číselné sloupce ze ${numeric.length} (${list(numeric.slice(0, 4))}${numeric.length > 4 ? ' aj.' : ''}), např. „${pm[0]}“ a „${pm[1]}“`, design: { valueCol: pm[0], col2: pm[1] } }
-    : { ok: false, text: 'potřebuje 2 číselné sloupce, soubor jich má ' + numeric.length };
+  // Číselný sloupec se značkou faktoru (např. 300/500/750 lx) není měření: pro párová a opakovaná měření se nepočítá.
+  const factorNote = n => (numeric.length >= n && plainNum.length < n ? ` (${list(numeric.filter(c => groupNames.has(c)))} je značka skupiny, ne měření)` : '');
+  res.paired = plainNum.length >= 2
+    ? { ok: true, text: `dva číselné sloupce ze ${plainNum.length} (${list(plainNum.slice(0, 4))}${plainNum.length > 4 ? ' aj.' : ''}), např. „${plainNum[0]}“ a „${plainNum[1]}“`, design: { valueCol: plainNum[0], col2: plainNum[1] } }
+    : { ok: false, text: `potřebuje 2 číselné sloupce s měřeními, soubor jich má ${plainNum.length}${factorNote(2)}` };
 
-  const multi = groups.filter(g => g.levels.length >= 3 && valuesFor(g).length);
+  // Při více kandidátech je zkoumaným faktorem spíš sloupec s méně úrovněmi (tonometr × pacient).
+  const multi = groups.filter(g => g.levels.length >= 3 && valuesFor(g).length).sort((a, b) => a.levels.length - b.levels.length);
   res.multi = multi.length
     ? { ok: true, text: `hodnoty ${list(valuesFor(multi[0]).slice(0, 2))} rozdělené podle sloupce „${multi[0].name}“ (${multi[0].levels.length} skupin)`, design: { groupCol: multi[0].name, valueCol: valuesFor(multi[0])[0] } }
     : { ok: false, text: 'chybí sloupec se značkou skupiny, který má alespoň 3 různé hodnoty' };
 
-  const rm = meas.length >= 3 ? meas : numeric;
-  res.repeated = numeric.length >= 3
-    ? { ok: true, text: `alespoň 3 z číselných sloupců ${list(rm.slice(0, 4))}${rm.length > 4 ? ' aj.' : ''} jako opakovaná měření`, design: { cols: rm.slice(0, 3) } }
-    : { ok: false, text: `potřebuje alespoň 3 číselné sloupce, soubor jich má ${numeric.length}` };
+  res.repeated = plainNum.length >= 3
+    ? { ok: true, text: `alespoň 3 z číselných sloupců ${list(plainNum.slice(0, 4))}${plainNum.length > 4 ? ' aj.' : ''} jako opakovaná měření`, design: { cols: plainNum.slice(0, 3) } }
+    : { ok: false, text: `potřebuje alespoň 3 číselné sloupce s měřeními, soubor jich má ${plainNum.length}${factorNote(3)}` };
 
   let pair = null;
   for (let i = 0; i < groups.length && !pair; i++) {
