@@ -177,6 +177,8 @@ function updatePlan() {
   setPlan(text);
 }
 
+const goalFitsLoaded = goal => !!feasibleGoals(ds).find(x => x.goal === goal)?.ok;
+
 function refreshMethods() {
   const box = $('method-box'), list = $('method-list'), others = $('others');
   list.textContent = '';
@@ -186,6 +188,20 @@ function refreshMethods() {
     box.hidden = true; others.hidden = true;
     setPlan('Po kliknutí na „Vyhodnotit“ se zobrazí popisné statistiky všech číselných sloupců. Žádný test se neprovádí.');
     return;
+  }
+  if ($('goal').value === 'one' && goalFitsLoaded('one')) {
+    // Prázdné nebo rozepsané μ0 (např. „-“ nebo „0,“ při psaní) není chyba, jen čeká na dopsání.
+    const mu0 = $('mu0').value.trim();
+    if (mu0 === '' || /^[-+]?\d*[,.]?$/.test(mu0) && !/\d$/.test(mu0)) {
+      box.hidden = true; others.hidden = true;
+      setPlan('Zadejte referenční hodnotu μ0 (např. normu nebo hodnotu z literatury), aplikace pak navrhne metodu.');
+      return;
+    }
+    if (!Number.isFinite(Number(mu0.replace(',', '.')))) {
+      box.hidden = true; others.hidden = true;
+      setPlan(`Referenční hodnota μ0 „${mu0}“ není číslo. Zadejte ji např. jako -0,25 nebo 1000.`, true);
+      return;
+    }
   }
   let s;
   try { s = suggestMethods(ds, designFromForm()); } catch (e) {
