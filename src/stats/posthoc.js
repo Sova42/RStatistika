@@ -1,5 +1,7 @@
 import { clean, mean, variance } from './descriptive.js';
 import { normCdf, fSf, lgamma } from './distributions.js';
+import { permutationTest } from './smallsample.js';
+import { holm } from './dunn.js';
 
 const PHI = z => Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI);
 
@@ -70,6 +72,81 @@ export function gamesHowell(groups, alpha = 0.05) {
   return { method: 'Games-Howell', rows, alpha };
 }
 
+// Po permutačním F-testu: exaktní permutační testy rozdílu průměrů pro všechny dvojice, Holmova korekce.
+export function pairwisePermutation(groups, alpha = 0.05) {
+  const g = groups.map(x => ({ name: x.name, v: clean(x.values) })), rows = [];
+  let exact = true;
+  for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) {
+    const r = permutationTest(g[i].v, g[j].v);
+    exact = exact && r.exact;
+    rows.push({ a: g[i].name, b: g[j].name, diff: mean(g[i].v) - mean(g[j].v), pRaw: r.p });
+  }
+  const adj = holm(rows.map(r => r.pRaw));
+  rows.forEach((r, i) => { r.p = adj[i]; });
+  return { method: `Párové permutační testy (${exact ? 'přesné' : 'Monte Carlo'}, Holmova korekce)`, rows, alpha, pLabel: 'p (Holm)' };
+}
+
+function invert(A) {
+  const m = A.length, M = A.map((r, i) => [...r, ...A.map((_, j) => (i === j ? 1 : 0))]);
+  for (let c = 0; c < m; c++) {
+    let piv = c;
+    for (let r = c + 1; r < m; r++) if (Math.abs(M[r][c]) > Math.abs(M[piv][c])) piv = r;
+    if (Math.abs(M[piv][c]) < 1e-10) throw new Error('Návrh je singulární (chybí kombinace úrovní faktorů).');
+    [M[c], M[piv]] = [M[piv], M[c]];
+    const d = M[c][c];
+    for (let q = 0; q < 2 * m; q++) M[c][q] /= d;
+    for (let r = 0; r < m; r++) {
+      if (r === c || M[r][c] === 0) continue;
+      const f = M[r][c];
+      for (let q = 0; q < 2 * m; q++) M[r][q] -= f * M[c][q];
+    }
+  }
+  return M.map(r => r.slice(m));
+}
+
+// Lineární model dvoufaktorové ANOVA (kódování součtem nula, shodně s twoWayAnova) pro odhady a kontrasty.
+function twoWayFit(y, a, b, interaction) {
+  const la = [...new Set(a)], lb = [...new Set(b)];
+  const eff = (i, k) => Array.from({ length: k - 1 }, (_, c) => (i === c ? 1 : i === k - 1 ? -1 : 0));
+  const xOf = (i, j) => {
+    const ea = eff(i, la.length), eb = eff(j, lb.length);
+    return [1, ...ea, ...eb, ...(interaction ? ea.flatMap(x => eb.map(z => x * z)) : [])];
+  };
+  const X = y.map((_, r) => xOf(la.indexOf(a[r]), lb.indexOf(b[r]))), p = X[0].length, N = y.length;
+  const XtX = Array.from({ length: p }, (_, i) => Array.from({ length: p }, (_, j) => X.reduce((s, r) => s + r[i] * r[j], 0)));
+  const inv = invert(XtX);
+  const Xty = Array.from({ length: p }, (_, i) => X.reduce((s, r, q) => s + r[i] * y[q], 0));
+  const beta = inv.map(r => r.reduce((s, v, j) => s + v * Xty[j], 0));
+  const dot = (u, v) => u.reduce((s, x, i) => s + x * v[i], 0);
+  const rss = X.reduce((s, r, q) => s + (y[q] - dot(r, beta)) ** 2, 0), df = N - p;
+  if (df <= 0) throw new Error('Nedostatek měření pro odhad modelu (chybí opakování v buňkách).');
+  const mse = rss / df;
+  const contrast = L => ({ est: dot(L, beta), se: Math.sqrt(mse * dot(L, inv.map(r => dot(r, L)))) });
+  return { la, lb, xOf, contrast, df, mse };
+}
+
+const avgVec = vs => vs[0].map((_, i) => vs.reduce((s, v) => s + v[i], 0) / vs.length);
+
+// Tukeyho srovnání úrovní jednoho faktoru dvoufaktorové ANOVA (Tukey-Kramer nad odhadnutými marginálními průměry,
+// reziduální rozptyl celého modelu). Se `simple: true` srovnává úrovně faktoru zvlášť v každé úrovni druhého faktoru
+// (jednoduché efekty, rodina = jedna úroveň druhého faktoru), shodně s emmeans: pairs(emmeans(m, ~ A | B)).
+export function twoWayPostHoc(y, a, b, { factor = 'A', interaction = true, simple = false, alpha = 0.05 } = {}) {
+  const fit = twoWayFit(y, a, b, interaction);
+  const levels = factor === 'A' ? fit.la : fit.lb, other = factor === 'A' ? fit.lb : fit.la, k = levels.length;
+  const x = (i, j) => (factor === 'A' ? fit.xOf(i, j) : fit.xOf(j, i));
+  const qc = qtukey(1 - alpha, k, fit.df), rows = [];
+  const vecs = simple ? other.map((_, j) => ({ slice: other[j], at: i => x(i, j) })) : [{ slice: null, at: i => avgVec(other.map((_, j) => x(i, j))) }];
+  for (const { slice, at } of vecs) {
+    const L = levels.map((_, i) => at(i));
+    for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) {
+      const { est, se } = fit.contrast(L[i].map((v, q) => v - L[j][q]));
+      const half = qc / Math.SQRT2 * se;
+      rows.push({ ...(slice !== null ? { slice } : {}), a: levels[i], b: levels[j], diff: est, p: 1 - ptukey(Math.SQRT2 * Math.abs(est) / se, k, fit.df), lo: est - half, hi: est + half, df: fit.df });
+    }
+  }
+  return { method: simple ? 'Tukey HSD, jednoduché efekty' : 'Tukey HSD, odhadnuté marginální průměry', rows, alpha, diffLabel: 'rozdíl odhadnutých průměrů' };
+}
+
 export function welchAnova(groups) {
   const g = prep(groups), k = g.length;
   const w = g.map(x => x.n / x.variance), W = w.reduce((s, v) => s + v, 0);
@@ -84,12 +161,21 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const num = (v, d = 4) => (Number.isFinite(v) ? v.toLocaleString('cs-CZ', { maximumFractionDigits: d }) : '-');
 const fmtP = p => (p < 0.0001 ? '< 0,0001' : num(p, 4));
 
-export function renderPostHoc(report) {
-  const ph = report && report.postHoc;
-  if (!ph) return '';
+function renderCells(ph) {
+  const rows = ph.cells.map(c => `<tr><td>${esc(c.row)}</td><td>${esc(c.col)}</td><td>${num(c.observed)}</td><td>${num(c.expected)}</td><td>${num(c.residual, 3)}</td><td>${fmtP(c.p)}</td><td>${c.p < ph.alpha ? (c.residual > 0 ? 'ano, víc' : 'ano, méně') : 'ne'}</td></tr>`).join('');
+  return `<table><tr><th>${esc(ph.rowLabel)}</th><th>${esc(ph.colLabel)}</th><th>pozorováno</th><th>očekáváno</th><th>upravené reziduum</th><th>${esc(ph.pLabel || 'p (upravené)')}</th><th>významné</th></tr>${rows}</table>`;
+}
+
+function renderPairs(ph) {
   const hasCI = ph.rows.every(r => Number.isFinite(r.lo) && Number.isFinite(r.hi));
-  const rows = ph.rows.map(r => `<tr><td>${esc(r.a)} vs. ${esc(r.b)}</td><td>${num(r.diff)}</td>${hasCI ? `<td>[${num(r.lo)}; ${num(r.hi)}]</td>` : ''}<td>${fmtP(r.p)}</td><td>${r.p < ph.alpha ? 'ano' : 'ne'}</td></tr>`).join('');
-  return `<h2>Post-hoc srovnání (${esc(ph.method)})</h2>
+  const hasSlice = ph.rows.some(r => r.slice !== undefined);
+  const rows = ph.rows.map(r => `<tr>${hasSlice ? `<td>${esc(r.slice)}</td>` : ''}<td>${esc(r.a)} vs. ${esc(r.b)}</td><td>${num(r.diff)}</td>${hasCI ? `<td>[${num(r.lo)}; ${num(r.hi)}]</td>` : ''}<td>${fmtP(r.p)}</td><td>${r.p < ph.alpha ? 'ano' : 'ne'}</td></tr>`).join('');
+  return `<table><tr>${hasSlice ? `<th>${esc(ph.sliceLabel || 'úroveň')}</th>` : ''}<th>Dvojice</th><th>${esc(ph.diffLabel || 'rozdíl průměrů')}</th>${hasCI ? `<th>${num((1 - ph.alpha) * 100, 1)} % CI</th>` : ''}<th>${esc(ph.pLabel || 'p (upravené)')}</th><th>významné</th></tr>${rows}</table>`;
+}
+
+export function renderPostHoc(report) {
+  const list = report && report.postHoc ? [report.postHoc].flat() : [];
+  return list.map(ph => `<h2>${esc(ph.title || `Post-hoc srovnání (${ph.method})`)}</h2>
 <p><small>${esc(ph.reason)}</small></p>
-<table><tr><th>Dvojice</th><th>${esc(ph.diffLabel || 'rozdíl průměrů')}</th>${hasCI ? `<th>${num((1 - ph.alpha) * 100, 1)} % CI</th>` : ''}<th>${esc(ph.pLabel || 'p (upravené)')}</th><th>významné</th></tr>${rows}</table>`;
+${ph.cells ? renderCells(ph) : renderPairs(ph)}`).join('\n');
 }

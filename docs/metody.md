@@ -80,7 +80,7 @@ Data jsou v širokém formátu: řádek je osoba, každé měření je jeden slo
 
 ## Dvoufaktorové srovnání
 
-- **Dvoufaktorová ANOVA** (`models.js`): regresní model s kódováním součtem nula a součty čtverců typu III, takže funguje i pro nevyvážený návrh. Model s interakcí vyžaduje alespoň 2 měření v každé kombinaci úrovní, model bez interakce stačí s jedním. Výsledkem je tabulka ANOVA s parciálním η² a tabulka průměrů v buňkách. Post-hoc srovnání ani neparametrická alternativa zatím nejsou.
+- **Dvoufaktorová ANOVA** (`models.js`): regresní model s kódováním součtem nula a součty čtverců typu III, takže funguje i pro nevyvážený návrh. Model s interakcí vyžaduje alespoň 2 měření v každé kombinaci úrovní, model bez interakce stačí s jedním. Výsledkem je tabulka ANOVA s parciálním η² a tabulka průměrů v buňkách, po významném výsledku post-hoc srovnání (viz níže). Neparametrická alternativa zatím není.
 
 ## Kategoriální data (kontingenční tabulka)
 
@@ -108,15 +108,22 @@ Zobrazují se, pokud je celkový test významný.
 - **Tukey HSD** (`posthoc.js`): Tukey-Kramer pro nestejná n, intervaly spolehlivosti. Používá rozdělení studentizovaného rozpětí, které je implementované numerickou integrací.
 - **Games-Howell** (`posthoc.js`): Welchovy stupně volnosti pro každou dvojici, studentizované rozpětí.
 - **Dunnův test** (`dunn.js`): rozdíly průměrných pořadí, oprava na shody, p-hodnoty z normálního rozdělení a Holmova korekce.
+- **Párové permutační testy** (`posthoc.js`, `pairwisePermutation`): exaktní permutační test rozdílu průměrů pro každou dvojici skupin (při více než 200 000 přeskupeních Monte Carlo), Holmova korekce. Po permutačním F-testu, takže post-hoc stejně jako celkový test nepředpokládá normalitu.
+- **Tukey HSD pro dvoufaktorovou ANOVA** (`posthoc.js`, `twoWayPostHoc`): kontrasty v lineárním modelu (stejné kódování jako ANOVA), reziduální rozptyl a stupně volnosti celého modelu, studentizované rozpětí. Bez významné interakce porovná úrovně významného faktoru s alespoň 3 úrovněmi na odhadnutých marginálních průměrech (průměr predikcí přes úrovně druhého faktoru; u nevyváženého návrhu se liší od prostých průměrů). Při významné interakci (model s interakcí) porovná úrovně faktoru s více úrovněmi zvlášť v každé úrovni druhého faktoru (jednoduché efekty, Tukeyho rodina = jedna úroveň druhého faktoru), shodně s R `emmeans`: `pairs(emmeans(m, ~ A | B))`. Bez opakování v buňkách (blokový návrh) se faktor s více úrovněmi považuje za blok (subjekty) a jeho úrovně se neporovnávají.
+- **Upravená standardizovaná rezidua** (`categorical.js`, `adjustedResiduals`): po významném testu tabulky větší než 2 × 2 reziduum (O − E) / √(E (1 − ř/n) (1 − s/n)) (Haberman 1973) pro každou buňku, p-hodnota z normálního rozdělení s Bonferroniho korekcí na počet buněk. Kladné reziduum znamená víc pozorování, než odpovídá nezávislosti.
 
 | Situace | Post-hoc |
 |---|---|
-| ANOVA nebo permutační F, vyvážené skupiny, shodné rozptyly | Tukey HSD |
+| ANOVA, vyvážené skupiny, shodné rozptyly | Tukey HSD |
+| Permutační F-test | párové permutační testy, Holmova korekce |
 | Nestejná n nebo rozptyly, Welchova nebo Brown-Forsytheova ANOVA | Games-Howell |
 | Kruskal-Wallis | Dunn |
 | Permutační test pro opakovaná měření | párové permutační testy, Holmova korekce |
 | RM-ANOVA | párové t-testy, Holmova korekce |
 | Friedman | párové Wilcoxonovy testy, Holmova korekce |
+| Dvoufaktorová ANOVA, významný hlavní efekt (≥ 3 úrovně), interakce nevýznamná | Tukey HSD na odhadnutých marginálních průměrech |
+| Dvoufaktorová ANOVA, významná interakce | Tukey HSD, jednoduché efekty |
+| χ² test, tabulka větší než 2 × 2 | upravená standardizovaná rezidua, Bonferroniho korekce |
 
 Při n < 10 je test shody rozptylů jen informativní, takže o volbě rozhoduje hlavně vyváženost skupin.
 
@@ -139,6 +146,8 @@ Automatické testy porovnávají výsledky s referencemi. Referenční hodnoty b
 | Games-Howell | vlastní výpočet nad `scipy.stats.studentized_range` |
 | Welchova ANOVA | `statsmodels.stats.oneway.anova_oneway` a příklad v MM_1.10 (p = 0,055) |
 | Dunnův test a Holmova korekce | `scipy.stats.rankdata`, `scipy.stats.norm` a `statsmodels.stats.multitest` |
+| Tukey HSD pro dvoufaktorovou ANOVA (marginální průměry, jednoduché efekty, vyvážený i nevyvážený návrh) | lineární model v NumPy (jiné kódování) a `scipy.stats.studentized_range` |
+| Upravená standardizovaná rezidua | NumPy a `scipy.stats.norm` |
 | Párový permutační test | příklad IOP v MM_1.9 (p = 4/64 a 2/64) |
 | Dean-Dixonův test | příklad keratometrie v MM_1.9 (Q = 0,792) |
 | Permutační F-test | nezávislý přesný výpočet ze všech 756 756 rozdělení (p = 0,0322) |

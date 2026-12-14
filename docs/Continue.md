@@ -7,11 +7,11 @@ Pracovní poznámky: poznatky o aplikaci, otevřené problémy, úkoly a stručn
 - Webová aplikace provozovatelná na Windows, Linuxu, macOS, Androidu i iOS.
 - Po konverzi musí jít provozovat offline.
 
-## Aktuální stav (2026-12-10, verze 1.6.3)
+## Aktuální stav (2026-12-14, verze 1.7.0)
 
-- **Online:** https://sova42.github.io/RStatistika/ (GitHub Pages, cache `sw.js` v29). Autor ověřil na Windows, macOS, Linuxu a Androidu.
+- **Online:** https://sova42.github.io/RStatistika/ (GitHub Pages, cache `sw.js` v30). Autor ověřil na Windows, macOS, Linuxu a Androidu.
 - **Offline verze:** https://sova42.github.io/RStatistika/RStatistika-offline.zip, sestavuje se při každém nasazení (`tools/build-offline.mjs`).
-- **CI:** `ci.yml` (Ubuntu a Windows × Node 22, 24, 26) a `pages.yml` (testy, sestavení offline ZIP, nasazení v Node 24). Testy 167/167.
+- **CI:** `ci.yml` (Ubuntu a Windows × Node 22, 24, 26) a `pages.yml` (testy, sestavení offline ZIP, nasazení v Node 24). Testy 176/176.
 
 ## Poznatky o aplikaci
 
@@ -52,6 +52,7 @@ Vyřešené problémy 1–6 a 8–10 viz log a historie gitu.
 
 ## Log
 
+- **2026-12-14, 1.7.0:** Post-hoc metody doplněny všude, kde po významném celkovém testu chyběly nebo neodpovídaly jeho předpokladům. Po permutačním F-testu párové permutační testy s Holmovou korekcí (dřív Tukey/Games-Howell, které předpokládají normalitu). Dvoufaktorová ANOVA: Tukey HSD na odhadnutých marginálních průměrech pro významný faktor s alespoň 3 úrovněmi, při významné interakci jednoduché efekty (úrovně faktoru s více úrovněmi v každé úrovni druhého, shodně s emmeans); v blokovém návrhu bez opakování se blok (faktor s více úrovněmi) neporovnává. Kontingenční tabulka větší než 2 × 2: upravená standardizovaná rezidua s Bonferroniho korekcí. Ověřeno proti NumPy/SciPy (i nevyvážený návrh) a v headless Edge. `sw.js` v30, testy 176/176.
 - **2026-12-10, 1.6.3:** Vyřešeny problémy 9 a 10. (9) Hodnocení na stupnici od mnoha pozorovatelů v širokém formátu se už nepovažuje za značku skupiny (číselný faktor bez jiného měřeného sloupce musí mít vyvážené úrovně). (10) Kontingenční tabulka odmítne plán pokusu (pacient × tonometr, osvětlenost × věková skupina) a odkáže na dvoufaktorové srovnání; v přehledu cílů se nenabídne. `Continue.md` vyčištěn od zastaralých informací. `sw.js` v29, testy 167/167.
 - **2026-12-10, 1.6.2:** μ0 u jednovýběrového testu: prázdné nebo rozepsané pole ukáže neutrální výzvu místo červené chyby, neplatná hodnota červenou hlášku. Ověřeno v headless Edge.
 - **2026-12-10, 1.6.1:** Revize výběru cílů a chybových hlášek (všechny vzorové soubory × všechny cíle, viz „Rozpoznání struktury“). „Wilcoxonův znaménkový test“ přejmenován na „Wilcoxonův párový test znaménkových pořadí“ (signed-rank; „znaménkový test“ je jiný test). Zavedeno pravidlo o číslech verzí.

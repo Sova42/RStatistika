@@ -260,7 +260,7 @@ function resultHint(r) {
   }
   const p = r.result.p;
   if (!Number.isFinite(p)) {
-    return 'Výsledek je rozepsán v tabulce ANOVA: u faktoru A, faktoru B a jejich interakce porovnejte p-hodnotu s α. Je-li interakce významná, hlavní efekty interpretujte opatrně, protože vliv jednoho faktoru závisí na druhém. Přečtěte si také „Kontrolu předpokladů“ a „Upozornění“.';
+    return `Výsledek je rozepsán v tabulce ANOVA: u faktoru A, faktoru B a jejich interakce porovnejte p-hodnotu s α. Je-li interakce významná, hlavní efekty interpretujte opatrně, protože vliv jednoho faktoru závisí na druhém.${r.postHoc ? ' Které úrovně se liší, ukazuje post-hoc srovnání níže.' : ''} Přečtěte si také „Kontrolu předpokladů“ a „Upozornění“.`;
   }
   const parts = [`p = ${fmtP(p)} ${r.significant ? 'je menší než' : 'není menší než'} zvolené α = ${fmt(r.alpha)}.`];
   if (r.goal === 'cat') parts.push(r.significant
@@ -269,7 +269,7 @@ function resultHint(r) {
   else parts.push(r.significant
     ? 'Data jsou v rozporu s hypotézou, že rozdíl neexistuje. Neříká to nic o tom, zda je rozdíl prakticky významný: posuďte velikost efektu a grafy.'
     : 'Rozdíl se nepodařilo prokázat. Neznamená to, že neexistuje, zejména u malých vzorků.');
-  if (r.postHoc) parts.push('Které dvojice se liší, ukazuje post-hoc srovnání níže.');
+  if (r.postHoc) parts.push(r.goal === 'cat' ? 'Které kombinace se vyskytují častěji nebo méně často, než odpovídá nezávislosti, ukazuje post-hoc srovnání buněk níže.' : 'Které dvojice se liší, ukazuje post-hoc srovnání níže.');
   parts.push('Před interpretací si přečtěte „Kontrolu předpokladů“ a „Upozornění“. Protokol můžete stáhnout nebo uložit jako PDF.');
   return parts.join(' ');
 }

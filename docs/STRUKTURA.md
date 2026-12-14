@@ -29,10 +29,12 @@ RStatistika/
       outliers.js         Dean-Dixonův Q-test
       smallsample.js      permutační test pro dvě skupiny
       exact.js            test se změnou znamének, permutační F
-      posthoc.js          Tukey HSD, Games-Howell, Welchova ANOVA, renderPostHoc
+      posthoc.js          Tukey HSD, Games-Howell, Welchova ANOVA, párové permutační testy,
+                          Tukey pro dvoufaktorovou ANOVA, renderPostHoc
       dunn.js             Dunnův test, Holmova korekce
       models.js           jednovýběrový t, RM-ANOVA, Friedman, permutační RM, dvoufaktorová ANOVA
-      categorical.js      kontingenční tabulka, Fisherův exaktní test, χ² test nezávislosti
+      categorical.js      kontingenční tabulka, Fisherův exaktní test, χ² test nezávislosti,
+                          upravená standardizovaná rezidua
       resampling.js       bootstrap průměru a rozdílu průměrů
       bayes.js            JZS Bayesův faktor pro t-testy
     version.js            číslo verze (shodné s package.json)
@@ -53,7 +55,9 @@ Implementovaná pravidla jsou v README (sekce „Jak wizard volí metodu“) a v
 
 - n < 10: bez testu normality, exaktní permutační testy, Dean-Dixonův Q-test, zobrazit všechna měření.
 - n ≥ 10: Shapiro-Wilk; při normalitě t-test nebo ANOVA (Welch při nestejných rozptylech), jinak Mann-Whitney, Kruskal-Wallis, Friedman nebo permutační test.
-- k ≥ 3: ANOVA + Tukey HSD; nestejné rozptyly nebo n Welch + Games-Howell; nenormální Kruskal-Wallis + Dunn; malé n permutační F.
+- k ≥ 3: ANOVA + Tukey HSD; nestejné rozptyly nebo n Welch + Games-Howell; nenormální Kruskal-Wallis + Dunn; malé n permutační F + párové permutační testy (Holm).
+- Dvoufaktorová ANOVA: post-hoc Tukey HSD na odhadnutých marginálních průměrech, při významné interakci jednoduché efekty.
+- Kontingenční tabulka větší než 2 × 2: post-hoc upravená standardizovaná rezidua (Bonferroni).
 - Opakovaná měření: RM-ANOVA s korekcí Greenhouse-Geisser, Friedman, permutační test; post-hoc párové testy s Holmovou korekcí.
 
 Plánovaná, zatím neimplementovaná pravidla:

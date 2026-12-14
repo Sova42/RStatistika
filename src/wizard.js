@@ -4,14 +4,14 @@ import { shapiroWilk, levene, kruskalWallis } from './stats/assumptions.js';
 import { permutationTest } from './stats/smallsample.js';
 import { signFlipTest, permutationF } from './stats/exact.js';
 import { dixonQ } from './stats/outliers.js';
-import { tukeyHSD, gamesHowell, welchAnova } from './stats/posthoc.js';
+import { tukeyHSD, gamesHowell, welchAnova, pairwisePermutation, twoWayPostHoc } from './stats/posthoc.js';
 import { dunnTest, holm } from './stats/dunn.js';
 import { studentT, brownForsytheAnova, wilcoxonSignedRank } from './stats/variants.js';
 import { oneSampleT, rmAnova, rmResiduals, friedmanTest, permutationRM, twoWayAnova } from './stats/models.js';
 import { assessMethods, methodIds } from './methods.js';
 import { bootstrapMean, bootstrapDiff } from './stats/resampling.js';
 import { bayesOneSample, bayesTwoSample } from './stats/bayes.js';
-import { contingency, chi2Independence, fisherExact } from './stats/categorical.js';
+import { contingency, chi2Independence, fisherExact, adjustedResiduals } from './stats/categorical.js';
 import { balancedCrossed } from './structure.js';
 
 export const GOALS = {
@@ -315,6 +315,28 @@ function diffBased(report, method, diffs, small, labels) {
   }
 }
 
+function twoWayPostHocs(m, model, sig, withInter, design, alpha) {
+  const isSig = term => sig.some(s => s.term === term && s.significant);
+  const name = { A: design.factorA, B: design.factorB };
+  const lv = { A: model.levelsA, B: model.levelsB };
+  if (withInter && isSig('AB')) {
+    const [f, o] = lv.A.length >= lv.B.length ? ['A', 'B'] : ['B', 'A'];
+    return [{
+      ...twoWayPostHoc(m.y, m.a, m.b, { factor: f, interaction: true, simple: true, alpha }),
+      title: `Post-hoc srovnání: ${name[f]} zvlášť v každé úrovni „${name[o]}“ (Tukey HSD, jednoduché efekty)`, sliceLabel: name[o],
+      reason: `Interakce je významná, proto se úrovně faktoru „${name[f]}“ srovnávají zvlášť v každé úrovni faktoru „${name[o]}“ (jednoduché efekty). Rozptyl se odhaduje z reziduí celého modelu, Tukeyho korekce platí pro srovnání v rámci jedné úrovně „${name[o]}“. Opačný směr srovnání získáte záměnou faktorů A a B v kroku 2. Dvojice A vs. B: rozdíl = A − B.`,
+    }];
+  }
+  // Bez opakování v buňkách jde obvykle o blokový návrh (každý pacient × každý tonometr jednou): faktor s více
+  // úrovněmi je blok (subjekty), jehož úrovně se neporovnávají.
+  const block = !m.replicated && lv.A.length !== lv.B.length ? (lv.A.length > lv.B.length ? 'A' : 'B') : null;
+  return ['A', 'B'].filter(f => isSig(f) && lv[f].length >= 3 && f !== block).map(f => ({
+    ...twoWayPostHoc(m.y, m.a, m.b, { factor: f, interaction: withInter, alpha }),
+    title: `Post-hoc srovnání: ${name[f]} (Tukey HSD)`,
+    reason: `Hlavní efekt „${name[f]}“ je významný: Tukey-Kramerův test porovná všechny dvojice úrovní pomocí odhadnutých marginálních průměrů (průměr přes úrovně druhého faktoru, u nevyváženého návrhu se liší od prostých průměrů) a rozptylu z reziduí modelu. Předpokládá přibližnou normalitu reziduí a shodu rozptylů. Dvojice A vs. B: rozdíl = A − B.`,
+  }));
+}
+
 function rmPostHoc(names, rows, method, alpha) {
   const k = names.length, list = [];
   for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) {
@@ -457,7 +479,14 @@ export function analyze(ds, design) {
     report.summary = `Na hladině významnosti α = ${alpha.toLocaleString('cs-CZ')}: ` + sig.map(s => `${s.name} – ${s.significant ? 'statisticky významný' : 'statisticky nevýznamný'}`).join('; ') + '.';
     if (!model.balanced) report.warnings.push('Buňky nemají stejný počet měření: použity součty čtverců typu III (kódování součtem nula). Výsledky nevyváženého návrhu interpretujte opatrně.');
     if (sig.find(s => s.term === 'AB' && s.significant)) report.notes.push('Interakce je významná: vliv jednoho faktoru závisí na úrovni druhého, proto hlavní efekty interpretujte jen opatrně a sledujte průměry v kombinacích.');
-    report.notes.push('Párové srovnání jednotlivých úrovní faktorů tato analýza neprovádí; vizuálně posuďte průměry a grafy.');
+    report.postHoc = twoWayPostHocs(m, model, sig, withInter, design, alpha);
+    if (!report.postHoc.length) delete report.postHoc;
+    if (!m.replicated && model.levelsA.length !== model.levelsB.length) {
+      const blk = model.levelsA.length > model.levelsB.length ? design.factorA : design.factorB;
+      report.notes.push(`Každá kombinace úrovní je změřena jednou (blokový návrh): „${blk}“ se považuje za blok (např. subjekty), jehož úrovně se post-hoc neporovnávají.`);
+    }
+    const two = sig.filter(x => x.term !== 'AB' && x.significant && (x.term === 'A' ? model.levelsA : model.levelsB).length === 2);
+    if (two.length && !(withInter && sig.find(x => x.term === 'AB').significant)) report.notes.push(`${two.map(x => `„${x.name}“`).join(' a ')} má jen 2 úrovně: které se liší, plyne přímo z tabulky ANOVA a průměrů, post-hoc srovnání není potřeba.`);
     annotateChoice(report, assess, method);
     report.significant = sig.some(s => s.significant);
     if (small) report.notes.push('Při n < 10 neuvádějte jen hranici 0,05: uveďte velikost efektu a surová data (MM_1.9).');
@@ -492,6 +521,14 @@ export function analyze(ds, design) {
       if (!t.is2x2 && t.chi.shareBelow5 > 0.2) report.warnings.push('Více než 20 % očekávaných četností je menší než 5: χ² aproximace je nepřesná. Zvažte sloučení řídce obsazených kategorií.');
     }
     annotateChoice(report, assess, method);
+    if (report.result.p < alpha && !t.is2x2) {
+      const ar = adjustedResiduals(t.table, alpha);
+      report.postHoc = {
+        ...ar, title: 'Post-hoc srovnání buněk (upravená standardizovaná rezidua)', rowLabel: design.factorA, colLabel: design.factorB,
+        cells: ar.cells.map(c => ({ ...c, row: t.rows[c.i], col: t.cols[c.j] })),
+        reason: `Po významném testu celé tabulky: které kombinace se vyskytují častěji nebo méně často, než odpovídá nezávislosti. Upravené reziduum má při nezávislosti přibližně normované normální rozdělení (|r| > 1,96 odpovídá p < 0,05 bez korekce); p-hodnoty jsou upraveny Bonferroniho korekcí na ${ar.cells.length} buněk.`,
+      };
+    }
     report.summary = `Na hladině významnosti α = ${alpha.toLocaleString('cs-CZ')} je souvislost mezi „${design.factorA}“ a „${design.factorB}“ ${report.result.p < alpha ? 'statisticky významná' : 'statisticky nevýznamná'}.`;
     report.notes.push('Cramérovo V: 0,1 slabá, 0,3 střední, 0,5 silná souvislost. Poměr šancí (odds ratio) u tabulky 2 × 2: 1 = žádná souvislost.');
     return finish(report, small);
@@ -576,7 +613,9 @@ export function analyze(ds, design) {
   }
   annotateChoice(report, assess, method);
   if (report.result.p < alpha) {
-    if (parametric) {
+    if (method === 'permF') {
+      report.postHoc = { ...pairwisePermutation(samples, alpha), reason: 'Po permutačním F-testu: exaktní permutační test rozdílu průměrů pro každou dvojici skupin, bez předpokladu normality; p-hodnoty jsou upraveny Holmovou korekcí vícenásobného srovnání. Dvojice A vs. B: rozdíl = A − B.' };
+    } else if (parametric) {
       const robust = method === 'welchanova' || method === 'bfanova';
       const useGH = robust || !balanced || (!small && lev.p < alpha);
       report.postHoc = useGH

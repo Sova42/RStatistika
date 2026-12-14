@@ -36,7 +36,10 @@ Aplikace je statická, bez sestavovacího kroku a bez závislostí. Kód jsou ES
   recommendation: { method, reason },
   methodChoice?: { chosen, recommended, byUser },
   result: { method, p?, n?, statistic?, pOneSided?, exact?, permutations?, effect?, reference? },
-  postHoc?: { method, rows: [{ a, b, diff, p, pRaw?, lo?, hi? }], alpha, reason, diffLabel?, pLabel? },
+  postHoc?: PostHoc | [PostHoc],   // pole u dvoufaktorové ANOVA (jedna tabulka na faktor)
+  // PostHoc = { method, alpha, reason, title?, pLabel?,
+  //   rows: [{ a, b, diff, p, pRaw?, lo?, hi?, slice? }], diffLabel?, sliceLabel?   // srovnání dvojic
+  //   nebo cells: [{ row, col, observed, expected, residual, p }], rowLabel, colLabel }  // buňky tabulky
   tables?: [{ title, head: [string], rows: [[...]] }],
   summary?: string,
   significant }
@@ -54,7 +57,7 @@ Dvoufaktorová ANOVA nemá jednu p-hodnotu: výsledek je v `tables` (tabulka ANO
 | `assumptions.test.js` | χ² rozdělení, Shapiro-Wilk, Levene, Kruskal-Wallis, permutační test |
 | `wizard.test.js` | Q-test, exaktní testy, wizard a protokol na příkladech z MM_1.9 a MM_1.10 |
 | `charts.test.js` | SVG grafy a výběr dat pro grafy |
-| `posthoc.test.js` | Tukey, Games-Howell, Welchova ANOVA a napojení na wizard |
+| `posthoc.test.js` | Tukey, Games-Howell, Welchova ANOVA, párové permutační testy, post-hoc dvoufaktorové ANOVA a kontingenční tabulky, napojení na wizard |
 | `dunn.test.js` | Dunnův test, Holmova korekce a větev Kruskal-Wallis |
 | `methods.test.js` | nabídka metod, doporučení, výhrady a volba metody uživatelem |
 | `variants.test.js` | Studentův t-test, Brown-Forsytheova ANOVA, Wilcoxonův test a jejich zapojení do wizardu |

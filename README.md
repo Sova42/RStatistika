@@ -11,7 +11,7 @@ Metodika vychází z výukových materiálů (předmět Metody měření, UP Olo
 
 ## Stav
 
-Verze 1.6.3 (`package.json`, `src/version.js`). Statistické jádro je pokryté automatickými testy, které porovnávají výsledky se SciPy a statsmodels a s příklady z podkladů. Online i offline verze jsou ručně ověřené na Windows, macOS, Linuxu a Androidu; iOS zatím ověřen nebyl. PWA má ikony (PNG a SVG) a je nasazená na GitHub Pages.
+Verze 1.7.0 (`package.json`, `src/version.js`). Statistické jádro je pokryté automatickými testy, které porovnávají výsledky se SciPy a statsmodels a s příklady z podkladů. Online i offline verze jsou ručně ověřené na Windows, macOS, Linuxu a Androidu; iOS zatím ověřen nebyl. PWA má ikony (PNG a SVG) a je nasazená na GitHub Pages.
 
 ## Funkce
 
@@ -23,7 +23,7 @@ Verze 1.6.3 (`package.json`, `src/version.js`). Statistické jádro je pokryté 
 - Doporučená metoda je předvybraná, uživatel může zvolit jinou z nabídky „Ostatní metody“. Metody, které porušují některý předpoklad, jsou označené „s výhradou“. Tlačítko „Přehled metod“ zobrazí tabulku všech metod.
 - Kontrola předpokladů: Shapiro-Wilk (u opakovaných měření a dvoufaktorové ANOVA na reziduích), Levene, Greenhouse-Geisserovo ε pro sféricitu, Dean-Dixonův Q-test na odlehlé hodnoty (n = 4–9).
 - Testy: jednovýběrový, Welchův, Studentův a párový t-test, Mann-Whitney, Wilcoxonův test (jednovýběrový a párový), jednofaktorová ANOVA (Fisher, Welch, Brown-Forsythe), Kruskal-Wallis, ANOVA pro opakovaná měření s korekcí Greenhouse-Geisser, Friedmanův test, dvoufaktorová ANOVA (s interakcí i bez ní, součty čtverců typu III), exaktní permutační testy pro malé vzorky, Fisherův exaktní test (2 × 2) a χ² test nezávislosti, bootstrap (percentilový interval spolehlivosti a p-hodnota) a Bayesův faktor (JZS t-test) pro jeden výběr, páry a dvě skupiny.
-- Post-hoc srovnání: Tukey HSD, Games-Howell, Dunnův test s Holmovou korekcí, u opakovaných měření párové testy s Holmovou korekcí.
+- Post-hoc srovnání: Tukey HSD, Games-Howell, Dunnův test s Holmovou korekcí, párové permutační testy s Holmovou korekcí (po permutačním F-testu), u opakovaných měření párové testy s Holmovou korekcí, u dvoufaktorové ANOVA Tukey HSD na odhadnutých marginálních průměrech nebo jednoduché efekty, u kontingenční tabulky větší než 2 × 2 upravená standardizovaná rezidua s Bonferroniho korekcí.
 - Grafy (SVG, bez knihoven): bodový graf všech měření, boxplot, histogram s křivkou normálního rozdělení, Q-Q graf.
 - Protokol: export výsledků včetně grafů do samostatného HTML souboru a uložení do PDF přes tisk prohlížeče (A4).
 - Vzorové soubory CSV z optometrie a fotometrie pro každou metodu (složka `examples/`). V „Přehledu metod“ je název metody odkazem ke stažení souboru a pod ním je uvedené nastavení kroku 2. Tlačítko „Stáhnout všechny příklady (ZIP)“ stáhne všechny soubory i s popisem `PRIKLADY.txt`; ZIP se skládá v prohlížeči a funguje i offline.
@@ -76,7 +76,7 @@ U kontingenční tabulky wizard doporučí Fisherův exaktní test, pokud jde o 
 
 U dvoufaktorového srovnání rozhoduje jen to, zda jsou v každé kombinaci úrovní faktorů alespoň 2 měření. Pokud ano, wizard doporučí model s interakcí, jinak model bez interakce.
 
-Po významném výsledku u tří a více skupin se automaticky zobrazí post-hoc srovnání: Tukey HSD (vyvážené skupiny, shodné rozptyly, i po permutačním F-testu), Games-Howell (nestejná n nebo rozptyly, po Welchově nebo Brown-Forsytheově ANOVA) nebo Dunnův test (po Kruskal-Wallisově testu). U opakovaných měření se porovnají všechny dvojice měření párovými testy s Holmovou korekcí. Při n < 10 wizard test normality záměrně vynechá, protože má velmi nízkou sílu (MM_1.9). Podrobnosti jsou v [docs/metody.md](docs/metody.md).
+Po významném výsledku u tří a více skupin se automaticky zobrazí post-hoc srovnání: Tukey HSD (vyvážené skupiny, shodné rozptyly), Games-Howell (nestejná n nebo rozptyly, po Welchově nebo Brown-Forsytheově ANOVA), párové permutační testy s Holmovou korekcí (po permutačním F-testu) nebo Dunnův test (po Kruskal-Wallisově testu). U opakovaných měření se porovnají všechny dvojice měření párovými testy s Holmovou korekcí. U dvoufaktorové ANOVA se úrovně významného faktoru (alespoň 3 úrovně) porovnají Tukeyho testem na odhadnutých marginálních průměrech; při významné interakci se místo toho porovnají úrovně jednoho faktoru zvlášť v každé úrovni druhého (jednoduché efekty). U kontingenční tabulky větší než 2 × 2 ukážou upravená standardizovaná rezidua, které buňky se odchylují od nezávislosti. Při n < 10 wizard test normality záměrně vynechá, protože má velmi nízkou sílu (MM_1.9). Podrobnosti jsou v [docs/metody.md](docs/metody.md).
 
 ## Struktura repozitáře
 
@@ -119,7 +119,7 @@ Aplikaci na GitHub Pages nasazuje workflow `.github/workflows/pages.yml`. Při k
 - Tukey a Games-Howell předpokládají přibližnou normalitu, kterou lze při n < 10 těžko ověřit.
 - Nezávislost měření (např. obě oči jednoho pacienta) aplikace nemůže zkontrolovat, plyne z designu studie.
 - PDF vzniká jen tiskem z prohlížeče, přímý export do souboru PDF chybí.
-- Dvoufaktorová ANOVA nemá post-hoc srovnání úrovní faktorů ani neparametrickou alternativu.
+- Dvoufaktorová ANOVA nemá neparametrickou alternativu. Jednoduché efekty se při významné interakci počítají jen jedním směrem (úrovně faktoru s více úrovněmi v každé úrovni druhého faktoru); opačný směr dá záměna faktorů.
 - Fisherův exaktní test je jen pro tabulku 2 × 2 (Fisher-Freeman-Halton pro větší tabulky chybí). Bootstrap používá percentilový interval (BCa chybí). Bayesův faktor má pevné apriorní rozdělení (Cauchy, r = 0,707). Úplný plánovaný rozsah je v [docs/metody.md](docs/metody.md).
 - `index.html` z repozitáře nefunguje otevřením z disku (`file://`), protože ES moduly a service worker vyžadují HTTP. Pro provoz z disku slouží offline verze (`RStatistika.html`).
 

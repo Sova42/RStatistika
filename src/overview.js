@@ -30,7 +30,7 @@ const INFO = {
   permpaired: ['small', 'Dva číselné sloupce, jeden řádek = jeden subjekt.', 'Bez předpokladu normality; přesná p-hodnota z náhodných změn znaménka rozdílů.'],
   pairedt: ['large', 'Přibližná normalita rozdílů.', 'Testuje průměr rozdílů párů.'],
   wilcoxon: ['large', 'Souměrné rozdělení rozdílů.', 'Neparametrický; pracuje s pořadím absolutních rozdílů.'],
-  permF: ['small', 'Tři a více skupin.', 'Bez předpokladu tvaru rozdělení; přesná p-hodnota; post-hoc Tukey HSD, při nevyvážených skupinách Games-Howell.'],
+  permF: ['small', 'Tři a více skupin.', 'Bez předpokladu tvaru rozdělení; přesná p-hodnota; post-hoc párové permutační testy s Holmovou korekcí.'],
   anova: ['large', 'Normalita a shodné rozptyly.', 'Klasická jednofaktorová ANOVA (Fisher); post-hoc srovnání po významném výsledku.'],
   welchanova: ['large', 'Přibližná normalita; rozptyly smí být nestejné.', 'Použije se při zamítnutí shody rozptylů Levenovým testem.'],
   bfanova: ['large', 'Přibližná normalita; rozptyly smí být nestejné.', 'Robustní alternativa Welchovy ANOVA.'],
@@ -45,9 +45,9 @@ const INFO = {
   bayes2: ['small', 'Dvě skupiny; přibližná normalita, shodné rozptyly.', 'Bayesův faktor BF10 pro rozdíl průměrů; vhodný i pro malé vzorky.'],
   bayespaired: ['small', 'Dva číselné sloupce, jeden řádek = jeden subjekt.', 'Bayesův faktor BF10 pro průměr rozdílů; vhodný i pro malé vzorky.'],
   fisher: ['small', 'Dva kategoriální sloupce se 2 kategoriemi (tabulka 2 × 2).', 'Přesná p-hodnota, poměr šancí; vhodný při očekávaných četnostech pod 5.'],
-  chi2: ['large', 'Dva kategoriální sloupce; očekávané četnosti alespoň 5.', 'Kontingenční tabulka libovolné velikosti, Cramérovo V; u 2 × 2 s Yatesovou opravou.'],
-  anova2: ['large', 'Měření v každé kombinaci A × B (alespoň 2 v buňce), normální rezidua, shodné rozptyly.', 'Hlavní efekty a interakce, součty čtverců typu III.'],
-  anova2add: ['large', 'Dva faktory; stačí 1 měření v buňce. Interakce se nepředpokládá.', 'Model bez interakce; použije se, když buňky nejsou opakované.'],
+  chi2: ['large', 'Dva kategoriální sloupce; očekávané četnosti alespoň 5.', 'Kontingenční tabulka libovolné velikosti, Cramérovo V; u 2 × 2 s Yatesovou opravou; post-hoc upravená rezidua.'],
+  anova2: ['large', 'Měření v každé kombinaci A × B (alespoň 2 v buňce), normální rezidua, shodné rozptyly.', 'Hlavní efekty a interakce, součty čtverců typu III; post-hoc Tukey HSD (při významné interakci jednoduché efekty).'],
+  anova2add: ['large', 'Dva faktory; stačí 1 měření v buňce. Interakce se nepředpokládá.', 'Model bez interakce; použije se, když buňky nejsou opakované; post-hoc Tukey HSD.'],
 };
 
 function cell(tr, text, tag = 'td') {

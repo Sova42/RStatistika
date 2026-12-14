@@ -1,4 +1,4 @@
-import { lgamma } from './distributions.js';
+import { lgamma, normCdf } from './distributions.js';
 import { chi2Sf } from './extra.js';
 
 const keyOf = v => String(v ?? '').trim();
@@ -67,4 +67,20 @@ export function fisherExact(table) {
   }
   const oddsRatio = b * c === 0 ? (a * d === 0 ? NaN : Infinity) : (a * d) / (b * c);
   return { p: Math.min(1, p), pLess: Math.min(1, pLess), pGreater: Math.min(1, pGreater), oddsRatio };
+}
+
+// Post-hoc pro tabulku r × c: upravená standardizovaná rezidua (Haberman 1973), (O − E) / √(E (1 − ř/n) (1 − s/n)),
+// p-hodnoty z normálního rozdělení s Bonferroniho korekcí přes všechny buňky.
+export function adjustedResiduals(table, alpha = 0.05) {
+  const E = expectedCounts(table);
+  const rs = table.map(r => r.reduce((s, v) => s + v, 0));
+  const cs = table[0].map((_, j) => table.reduce((s, r) => s + r[j], 0));
+  const n = rs.reduce((s, v) => s + v, 0), m = table.length * table[0].length;
+  const cells = [];
+  table.forEach((row, i) => row.forEach((o, j) => {
+    const residual = (o - E[i][j]) / Math.sqrt(E[i][j] * (1 - rs[i] / n) * (1 - cs[j] / n));
+    const pRaw = Math.min(1, 2 * normCdf(-Math.abs(residual)));
+    cells.push({ i, j, observed: o, expected: E[i][j], residual, pRaw, p: Math.min(1, m * pRaw) });
+  }));
+  return { method: 'Upravená standardizovaná rezidua (Bonferroniho korekce)', cells, alpha, pLabel: 'p (Bonferroni)' };
 }
